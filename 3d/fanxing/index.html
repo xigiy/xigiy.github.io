@@ -55,14 +55,12 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1024;
 #particles{position:absolute;inset:0;pointer-events:none;}
 
 /* ===== Three.js 3D层：穹景网格+GPU粒子 =====
-   层级设计：#gl 为全屏背景层（z0，位于body渐变之上、4:3舞台之下）。
-   4:3舞台/幕布保持不透明 → 穹景只显示在「背景区」（裁剪框外的补屏带），
-   不会糊进UI，幕布也不会透底 */
-#gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;}
+   层级：#gl 是 #stage 的子元素 → 被裁剪在4:3区内、随舞台整体缩放。
+   4:3区内显示穹景网格，框外背景区保持纯色主题渐变 */
+#gl{position:absolute;inset:0;width:100%;height:100%;z-index:0;
+  pointer-events:none;display:none;}
 body.gl3d #gl{display:block;}
-body.gl3d{background:linear-gradient(160deg,var(--bg1),var(--bg2));}
-/* 3D模式下：4:3区纯色渐变（无网格），停用旧2D粒子画布；
-   穹景网格只属于背景区（裁剪框外的补屏带） */
+/* 停用旧2D粒子画布（GPU粒子接管）；撤掉旧2D网格（穹景替代） */
 body.gl3d #grid,body.gl3d #horizon,body.gl3d #particles,
 body.gl3d #playPtc,body.gl3d #curtCv{display:none;}
 
@@ -373,8 +371,9 @@ body.noidle #audioArt .disc{animation:none;}
 <!-- Three.js WebGL层：穹景网格+GPU粒子（启动即建，位于所有UI之下） -->
 <canvas id="gl"></canvas>
 
-<!-- 舞台：所有UI都在这里面，整体缩放 -->
+<!-- 舞台：所有UI都在这里面，整体缩放（#gl置于最底层，随舞台缩放并被4:3裁剪） -->
 <div id="stage">
+  <canvas id="gl"></canvas>
   <div id="bgGlow"></div>
   <div id="horizon"></div>
   <div id="grid"><div class="floor"></div></div>
@@ -1562,9 +1561,11 @@ const G3={ok:false,
       this.r=new THREE.WebGLRenderer({canvas:cv,alpha:true,
         antialias:true,powerPreference:"low-power"});
       this.r.setPixelRatio(Math.min(devicePixelRatio||1,1.25));   /* 锐度与性能折中 */
-      this.r.setSize(innerWidth,innerHeight);
+      /* 画布固定在4:3舞台坐标系(1600×1200)，随舞台transform缩放；
+         CSS尺寸交给样式表，这里只设缓冲分辨率 */
+      this.r.setSize(BASE_W,BASE_H,false);
       this.sc=new THREE.Scene();
-      this.cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,1,4000);
+      this.cam=new THREE.PerspectiveCamera(60,BASE_W/BASE_H,1,4000);
       this.cam.position.set(0,80,560);this.cam.lookAt(0,80,0);
       /* 穹顶：三角网格（球面三角化线框，含对角边→三角形拼面），上半球 */
       const domeGeo=new THREE.SphereGeometry(760,20,12,0,Math.PI*2,0,Math.PI/2.15);
@@ -1591,11 +1592,7 @@ const G3={ok:false,
         sizeAttenuation:true,depthWrite:false});
       this.pts=new THREE.Points(g,this.pm);this.sc.add(this.pts);
       this.ok=true;document.body.classList.add("gl3d");
-      addEventListener("resize",()=>{
-        this.r.setSize(innerWidth,innerHeight);
-        this.cam.aspect=innerWidth/innerHeight;
-        this.cam.updateProjectionMatrix();
-      });
+      /* 画布固定4:3坐标系，无需resize处理（舞台transform统一缩放） */
       this.loop();
     }catch(e){this.ok=false;}   /* WebGL不可用 → 保留2D回退 */
   },
