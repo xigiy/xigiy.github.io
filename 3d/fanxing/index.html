@@ -4,8 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>梵星剧场 播控器 · 3D</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fontsapi.zeoseven.com" crossorigin>
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<!-- three.js 延迟加载：不阻塞首屏解析，G3 轮询 THREE 就绪后启用穹景 -->
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <style>
 @import url("https://fontsapi.zeoseven.com/296/main/result.css");
 /* =====================================================
@@ -1626,7 +1630,14 @@ const G3={ok:false,
 
 /* ================= 启动 ================= */
 PT.init();
-G3.init();   /* 3D穹景层（WebGL不可用或动画强度=关闭时自动回退2D） */
+/* three.js 已 defer：轮询就绪后建3D层，3.5s未就绪则保留2D回退 */
+(function waitThree(t){
+  if(window.THREE)G3.init();
+  else if(t<3500)setTimeout(()=>waitThree(t+100),100);
+})(0);
+/* Service Worker：缓存 three/gsap/字体/页面本体，二次访问零网络加载 */
+if("serviceWorker" in navigator)
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
 applyTheme();
 applyLayout();
 applyFx();
