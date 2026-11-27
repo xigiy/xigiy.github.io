@@ -61,9 +61,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1024;
 #gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;}
 body.gl3d #gl{display:block;}
 body.gl3d{background:linear-gradient(160deg,var(--bg1),var(--bg2));}
-/* 3D模式下停用旧2D粒子画布（GPU粒子接管背景区）；
-   保留舞台内部的2D地平网格（#grid/#horizon，原设计构图不变） */
-body.gl3d #particles,body.gl3d #playPtc,body.gl3d #curtCv{display:none;}
+/* 3D模式下：4:3区纯色渐变（无网格），停用旧2D粒子画布；
+   穹景网格只属于背景区（裁剪框外的补屏带） */
+body.gl3d #grid,body.gl3d #horizon,body.gl3d #particles,
+body.gl3d #playPtc,body.gl3d #curtCv{display:none;}
 
 /* ===== 顶栏 ===== */
 #top{position:absolute;top:0;left:0;right:0;height:76px;z-index:20;
