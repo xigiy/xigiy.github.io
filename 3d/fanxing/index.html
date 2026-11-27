@@ -8,8 +8,11 @@
 <link rel="preconnect" href="https://fontsapi.zeoseven.com" crossorigin>
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<!-- three.js 延迟加载：不阻塞首屏解析，G3 轮询 THREE 就绪后启用穹景 -->
-<script defer src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>/* gsap 多CDN回退（国内jsdelivr可能不可达） */
+window.GSAP||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"><\/script>')</script>
+<!-- three.js 延迟加载+多CDN回退；G3 轮询就绪后启用穹景，超时回退2D -->
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"
+  onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js'"></script>
 <style>
 @import url("https://fontsapi.zeoseven.com/296/main/result.css");
 /* =====================================================
@@ -1599,37 +1602,44 @@ const G3={ok:false,
   loop(){
     requestAnimationFrame(()=>this.loop());
     if(!this.ok)return;
-    /* 黑场/页面隐藏时跳过渲染 */
-    if(document.hidden||(el.play.classList.contains("show")&&
-        el.play.dataset.mode==="black"))return;
-    const lv=AU.an?AU.level():0;
-    const c=this.col();
-    this.floor.material.color.copy(c);
-    this.dome.material.color.copy(c);
-    this.pm.color.copy(c);
-    this.dome.rotation.y+=.0007;
-    this.dome.scale.setScalar(1+lv*.04);
-    this.floor.material.opacity=.11+lv*.16;
-    this.pm.opacity=.38+lv*.4;
-    this.pm.size=4+lv*7;
-    const p=this.pg.attributes.position.array;
-    let dirty=false;
-    for(let i=0;i<this.spd.length;i++){
-      const y=p[i*3+1]+this.spd[i]*(.5+lv*1.6);
-      p[i*3+1]=y>690?-70:y;
-      dirty=true;
+    try{
+      /* 黑场/页面隐藏时跳过渲染 */
+      if(document.hidden||(el.play.classList.contains("show")&&
+          el.play.dataset.mode==="black"))return;
+      const lv=AU.an?AU.level():0;
+      const c=this.col();
+      this.floor.material.color.copy(c);
+      this.dome.material.color.copy(c);
+      this.pm.color.copy(c);
+      this.dome.rotation.y+=.0007;
+      this.dome.scale.setScalar(1+lv*.04);
+      this.floor.material.opacity=.11+lv*.16;
+      this.pm.opacity=.38+lv*.4;
+      this.pm.size=4+lv*7;
+      const p=this.pg.attributes.position.array;
+      let dirty=false;
+      for(let i=0;i<this.spd.length;i++){
+        const y=p[i*3+1]+this.spd[i]*(.5+lv*1.6);
+        p[i*3+1]=y>690?-70:y;
+        dirty=true;
+      }
+      if(dirty)this.pg.attributes.position.needsUpdate=true;
+      this.r.render(this.sc,this.cam);
+    }catch(e){
+      /* 渲染崩溃 → 自动退回2D特效，绝不清屏摆烂 */
+      this.ok=false;
+      document.body.classList.remove("gl3d");
+      PT.start();
     }
-    if(dirty)this.pg.attributes.position.needsUpdate=true;
-    this.r.render(this.sc,this.cam);
   }
 };
 
 /* ================= 启动 ================= */
 PT.init();
-/* three.js 已 defer：轮询就绪后建3D层，3.5s未就绪则保留2D回退 */
+/* three.js 已 defer：轮询就绪后建3D层，8s未就绪(慢网/CDN全挂)则保留2D回退 */
 (function waitThree(t){
   if(window.THREE)G3.init();
-  else if(t<3500)setTimeout(()=>waitThree(t+100),100);
+  else if(t<8000)setTimeout(()=>waitThree(t+100),100);
 })(0);
 /* Service Worker v4：只缓存外部库。
    首次加载先一次性清除历史遗留的旧SW与全部缓存（修复旧版缓存卡死），
