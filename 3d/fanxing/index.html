@@ -63,9 +63,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1024;
 #gl{position:absolute;inset:0;width:100%;height:100%;z-index:0;
   pointer-events:none;display:none;}
 body.gl3d #gl{display:block;}
-/* 停用旧2D粒子画布（GPU粒子接管）；撤掉旧2D网格（穹景替代） */
+/* 停用旧2D粒子画布（GPU粒子接管主舞台/播放层背景）；
+   幕布星尘(#curtCv)保留——穹景在幕布底下不可见，幕布自带粒子 */
 body.gl3d #grid,body.gl3d #horizon,body.gl3d #particles,
-body.gl3d #playPtc,body.gl3d #curtCv{display:none;}
+body.gl3d #playPtc{display:none;}
 
 /* ===== 顶栏 ===== */
 #top{position:absolute;top:0;left:0;right:0;height:76px;z-index:20;
@@ -1112,7 +1113,7 @@ const CURT={raf:0,ps:[],kind:"open",
     inner.style.animation="none";void inner.offsetWidth;
     inner.style.animation="";
     const cv=el.curtCv;cv.width=innerWidth;cv.height=innerHeight;
-    if(document.body.classList.contains("gl3d"))return;   /* 3D模式下穹景自带星尘 */
+    /* 幕布星尘任何模式都绘制（穹景在幕布底下不可见，粒子不能缺席） */
     for(let i=0;i<60;i++)this.ps.push(this.spawn(cv.width,cv.height,true));
     cancelAnimationFrame(this.raf);
     const ctx=cv.getContext("2d");
@@ -1641,18 +1642,13 @@ PT.init();
   if(window.THREE)G3.init();
   else if(t<8000)setTimeout(()=>waitThree(t+100),100);
 })(0);
-/* Service Worker v4：只缓存外部库。
-   首次加载先一次性清除历史遗留的旧SW与全部缓存（修复旧版缓存卡死），
-   清完刷新一次，之后正常注册v4 */
-if("serviceWorker" in navigator){
-  const reg=()=>navigator.serviceWorker.register("sw.js").catch(()=>{});
-  if(!localStorage.getItem("fxNuked")){
-    localStorage.setItem("fxNuked","1");
-    Promise.all([
-      navigator.serviceWorker.getRegistrations().then(rs=>rs.map(r=>r.unregister())),
-      caches.keys().then(ks=>ks.map(k=>caches.delete(k)))
-    ]).then(()=>location.reload()).catch(reg);
-  }else reg();
+/* Service Worker 已移除（页面本体走浏览器原生缓存，杜绝SW缓存引发的各类bug）。
+   一次性清理：注销历史SW + 删光其遗留缓存 */
+if("serviceWorker" in navigator&&!localStorage.getItem("fxSWRemoved")){
+  localStorage.setItem("fxSWRemoved","1");
+  navigator.serviceWorker.getRegistrations().then(rs=>
+    rs.map(r=>r.unregister()));
+  caches&&caches.keys().then(ks=>ks.map(k=>caches.delete(k)));
 }
 applyTheme();
 applyLayout();
