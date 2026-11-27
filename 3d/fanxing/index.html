@@ -1634,9 +1634,19 @@ PT.init();
   if(window.THREE)G3.init();
   else if(t<3500)setTimeout(()=>waitThree(t+100),100);
 })(0);
-/* Service Worker：缓存 three/gsap/字体/页面本体，二次访问零网络加载 */
-if("serviceWorker" in navigator)
-  navigator.serviceWorker.register("sw.js").catch(()=>{});
+/* Service Worker v4：只缓存外部库。
+   首次加载先一次性清除历史遗留的旧SW与全部缓存（修复旧版缓存卡死），
+   清完刷新一次，之后正常注册v4 */
+if("serviceWorker" in navigator){
+  const reg=()=>navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if(!localStorage.getItem("fxNuked")){
+    localStorage.setItem("fxNuked","1");
+    Promise.all([
+      navigator.serviceWorker.getRegistrations().then(rs=>rs.map(r=>r.unregister())),
+      caches.keys().then(ks=>ks.map(k=>caches.delete(k)))
+    ]).then(()=>location.reload()).catch(reg);
+  }else reg();
+}
 applyTheme();
 applyLayout();
 applyFx();
