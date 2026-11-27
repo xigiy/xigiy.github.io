@@ -54,15 +54,16 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1024;
   opacity:.4;pointer-events:none;}
 #particles{position:absolute;inset:0;pointer-events:none;}
 
-/* ===== Three.js 3D层：穹景网格+GPU粒子（全屏补屏，位于所有UI之下） ===== */
+/* ===== Three.js 3D层：穹景网格+GPU粒子 =====
+   层级设计：#gl 为全屏背景层（z0，位于body渐变之上、4:3舞台之下）。
+   4:3舞台/幕布保持不透明 → 穹景只显示在「背景区」（裁剪框外的补屏带），
+   不会糊进UI，幕布也不会透底 */
 #gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;}
 body.gl3d #gl{display:block;}
-/* 启用3D后：透明化各层背景露出穹景，停用旧2D网格与2D粒子画布 */
 body.gl3d{background:linear-gradient(160deg,var(--bg1),var(--bg2));}
-body.gl3d #stage,body.gl3d #playFrame,body.gl3d #curtain{background:transparent;}
-body.gl3d #stage::before,body.gl3d #playFrame::before{content:none;}
-body.gl3d #grid,body.gl3d #horizon,body.gl3d #particles,
-body.gl3d #playPtc,body.gl3d #curtCv{display:none;}
+/* 3D模式下停用旧2D粒子画布（GPU粒子接管背景区）；
+   保留舞台内部的2D地平网格（#grid/#horizon，原设计构图不变） */
+body.gl3d #particles,body.gl3d #playPtc,body.gl3d #curtCv{display:none;}
 
 /* ===== 顶栏 ===== */
 #top{position:absolute;top:0;left:0;right:0;height:76px;z-index:20;
@@ -1558,8 +1559,8 @@ const G3={ok:false,
     try{
       const cv=$("gl");
       this.r=new THREE.WebGLRenderer({canvas:cv,alpha:true,
-        antialias:false,powerPreference:"low-power"});
-      this.r.setPixelRatio(1);   /* 关键降载：不做高DPI超采样 */
+        antialias:true,powerPreference:"low-power"});
+      this.r.setPixelRatio(Math.min(devicePixelRatio||1,1.25));   /* 锐度与性能折中 */
       this.r.setSize(innerWidth,innerHeight);
       this.sc=new THREE.Scene();
       this.cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,1,4000);
@@ -1568,7 +1569,7 @@ const G3={ok:false,
       const domeGeo=new THREE.SphereGeometry(760,20,12,0,Math.PI*2,0,Math.PI/2.15);
       this.dome=new THREE.LineSegments(
         new THREE.WireframeGeometry(domeGeo),
-        new THREE.LineBasicMaterial({transparent:true,opacity:.16}));
+        new THREE.LineBasicMaterial({transparent:true,opacity:.22}));
       this.sc.add(this.dome);
       /* 地平网格 */
       this.floor=new THREE.GridHelper(1800,30,0xffffff,0xffffff);
