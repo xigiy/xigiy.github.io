@@ -64,9 +64,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1024;
   pointer-events:none;display:none;}
 body.gl3d #gl{display:block;}
 /* 停用旧2D粒子画布（GPU粒子接管主舞台/播放层背景）；
-   幕布星尘(#curtCv)保留——穹景在幕布底下不可见，幕布自带粒子 */
-body.gl3d #grid,body.gl3d #horizon,body.gl3d #particles,
-body.gl3d #playPtc{display:none;}
+   幕布星尘(#curtCv)保留——穹景在幕布底下不可见，幕布自带粒子；
+   2D地平网格(#grid/#horizon)常驻可见——它是保底网格，
+   穹景(WebGL)在其上层叠加，WebGL任何异常都不会导致网格消失 */
+body.gl3d #particles,body.gl3d #playPtc{display:none;}
 
 /* ===== 顶栏 ===== */
 #top{position:absolute;top:0;left:0;right:0;height:76px;z-index:20;
@@ -1557,8 +1558,18 @@ addEventListener("keydown",e=>{
 const G3={ok:false,
   init(){
     if(this.ok||!window.THREE||CFG.animLv===0)return;
+    /* WebGL可用性预检：建不了上下文就直接放弃3D，保底2D网格 */
+    const probe=document.createElement("canvas");
+    if(!(probe.getContext("webgl2")||probe.getContext("webgl")||
+         probe.getContext("experimental-webgl")))return;
     try{
       const cv=$("gl");
+      /* 上下文丢失(切后台/驱动重置) → 自动回退2D */
+      cv.addEventListener("webglcontextlost",e=>{
+        e.preventDefault();
+        this.ok=false;cancelAnimationFrame(this.raf);
+        document.body.classList.remove("gl3d");PT.start();
+      });
       this.r=new THREE.WebGLRenderer({canvas:cv,alpha:true,
         antialias:true,powerPreference:"low-power"});
       this.r.setPixelRatio(Math.min(devicePixelRatio||1,1.25));   /* 锐度与性能折中 */
@@ -1572,7 +1583,7 @@ const G3={ok:false,
       const domeGeo=new THREE.SphereGeometry(760,20,12,0,Math.PI*2,0,Math.PI/2.15);
       this.dome=new THREE.LineSegments(
         new THREE.WireframeGeometry(domeGeo),
-        new THREE.LineBasicMaterial({transparent:true,opacity:.22}));
+        new THREE.LineBasicMaterial({transparent:true,opacity:.28}));
       this.sc.add(this.dome);
       /* 地平网格 */
       this.floor=new THREE.GridHelper(1800,30,0xffffff,0xffffff);
