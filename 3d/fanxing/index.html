@@ -6,13 +6,26 @@
 <title>梵星剧场 播控器 · 3D</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fontsapi.zeoseven.com" crossorigin>
-<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js">
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script>/* gsap 多CDN回退（国内jsdelivr可能不可达） */
-window.GSAP||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"><\/script>')</script>
-<!-- three.js 延迟加载+多CDN回退；G3 轮询就绪后启用穹景，超时回退2D -->
-<script defer src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"
-  onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js'"></script>
+<link rel="preload" as="script" href="vendor/three.min.js">
+<script src="vendor/gsap.min.js"></script>
+<script>/* gsap 本地优先；CDN 兜底（国内 jsdelivr/cdnjs 都可能不可达） */
+(window.gsap||window.GSAP)||document.write('<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"><\/script>')</script>
+<!-- three.js：本地优先，CDN 依次兜底；G3 轮询就绪后启用穹景，8s 超时回退2D -->
+<script>
+(function(){
+  var urls=["vendor/three.min.js",
+    "https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"],i=0;
+  (function next(){
+    if(i>=urls.length)return;
+    var s=document.createElement("script");
+    s.src=urls[i++];
+    s.async=false;
+    s.onerror=next;
+    document.head.appendChild(s);
+  })();
+})();
+</script>
 <style>
 @import url("https://fontsapi.zeoseven.com/296/main/result.css");
 /* =====================================================
@@ -1654,12 +1667,17 @@ PT.init();
   else if(t<8000)setTimeout(()=>waitThree(t+100),100);
 })(0);
 /* Service Worker 已移除（页面本体走浏览器原生缓存，杜绝SW缓存引发的各类bug）。
-   一次性清理：注销历史SW + 删光其遗留缓存 */
+   一次性清理：只注销本站3D页的旧SW，只删它遗留的 fx3d-* 缓存，不误伤其他站点数据；
+   清理成功后才写标记，失败下次再试。库文件已本地化，清理过程不再影响 three 加载。 */
 if("serviceWorker" in navigator&&!localStorage.getItem("fxSWRemoved")){
-  localStorage.setItem("fxSWRemoved","1");
-  navigator.serviceWorker.getRegistrations().then(rs=>
-    rs.map(r=>r.unregister()));
-  caches&&caches.keys().then(ks=>ks.map(k=>caches.delete(k)));
+  navigator.serviceWorker.getRegistrations()
+    .then(rs=>Promise.all(rs.filter(r=>r.scope.indexOf("/3d/fanxing/")>=0)
+      .map(r=>r.unregister())))
+    .then(()=>window.caches?caches.keys():[])
+    .then(ks=>Promise.all(ks.filter(k=>/^fx3d-/i.test(k))
+      .map(k=>caches.delete(k))))
+    .then(()=>localStorage.setItem("fxSWRemoved","1"))
+    .catch(()=>{});
 }
 applyTheme();
 applyLayout();
