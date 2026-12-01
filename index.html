@@ -588,9 +588,30 @@ body[data-theme="v/s"] .drop-zone.dragover { background: rgba(255,255,255,0.1); 
 
 .decision-result { font-size: 1.5rem; text-align: center; font-weight: bold; min-height: 60px; display: flex; align-items: center; justify-content: center; background: var(--bg); border: 1px solid var(--line); margin-bottom: 12px; word-break: break-all; padding: 12px; border-radius: calc(var(--radius) * 0.5); }
 
-.habit-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 12px; }
-.habit-cell { aspect-ratio: 1; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 0.6rem; cursor: pointer; user-select: none; }
-.habit-cell.done { background: #22c55e; color: #fff; border-color: #22c55e; }
+/* ===== 待办 + 打卡 合并面板 ===== */
+.tb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.tb-month { font-size: 0.85rem; font-weight: bold; }
+.tb-nav { background: transparent; border: var(--border-width) var(--border-style) var(--line); color: var(--ink); width: 26px; height: 26px; cursor: pointer; font-family: var(--font-family); line-height: 1; }
+.tb-nav:hover { background: var(--filter-active-bg); color: var(--filter-active-ink); }
+.tb-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; font-size: 0.6rem; color: var(--muted); text-align: center; margin-bottom: 4px; }
+.todo-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.tb-cell { position: relative; aspect-ratio: 1; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 0.62rem; cursor: pointer; user-select: none; background: var(--bg); }
+.tb-cell.blank { border: none; background: transparent; cursor: default; }
+.tb-cell.today { outline: 2px solid var(--ink); outline-offset: -2px; }
+.tb-cell.selected { background: var(--filter-active-bg); color: var(--filter-active-ink); }
+.tb-cell.marked { background: #22c55e; color: #fff; border-color: #22c55e; }
+.tb-cell.selected.marked { outline: 2px solid var(--ink); outline-offset: -2px; }
+.tb-dots { position: absolute; bottom: 2px; left: 0; right: 0; display: flex; gap: 2px; justify-content: center; }
+.tb-dots i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.45; }
+.tb-dots i.on { opacity: 1; background: #22c55e; }
+.tb-cell.marked .tb-dots i.on { background: #fff; }
+.tb-panel { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.tb-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.tb-date { font-size: 0.8rem; font-weight: bold; }
+.tb-mark { font-size: 0.7rem; padding: 3px 12px; border: var(--border-width) var(--border-style) var(--line); background: transparent; color: var(--ink); cursor: pointer; font-family: var(--font-family); }
+.tb-mark.on { background: #22c55e; border-color: #22c55e; color: #fff; }
+.tb-stats { display: flex; justify-content: space-between; gap: 8px; font-size: 0.68rem; color: var(--muted); margin-top: 10px; flex-wrap: wrap; }
+.tb-empty { font-size: 0.72rem; color: var(--muted); padding: 10px 0; text-align: center; }
 
 .totp-display { font-size: 2.4rem; font-family: monospace; text-align: center; padding: 16px; background: var(--bg); border: 1px solid var(--line); font-weight: bold; margin-bottom: 8px; border-radius: calc(var(--radius) * 0.5); cursor: pointer; position: relative; }
 .totp-display:hover::after { content: '点击复制'; position: absolute; inset: 0; background: rgba(0,0,0,0.5); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-family: var(--font-family); border-radius: calc(var(--radius) * 0.5); }
@@ -659,7 +680,7 @@ footer { margin-top: 40px; padding-top: 20px; border-top: var(--border-width) va
         <div class="boot-progress-bar" id="boot-bar"></div>
       </div>
       <div class="boot-title">VoidWaveOS</div>
-      <div class="boot-version" id="sys-ver">4.0.10 - 000019 - NET.ver-1e1ff53</div><!-- 版本规则：每次更新中间 000xxx 加一；NET.ver 后接发布时的 GitHub commit 短哈希 -->
+      <div class="boot-version" id="sys-ver">4.0.10 - 000020 - NET.ver-fabcb64</div><!-- 版本规则：每次更新中间 000xxx 加一；NET.ver 后接发布时的 GitHub commit 短哈希 -->
     </div>
   </div>
 </div>
@@ -1199,8 +1220,7 @@ document.addEventListener('DOMContentLoaded', () => {
       
       { name: "全屏时钟/倒计时", tagline: "极简大屏时钟，支持倒计时。", longDesc: "全屏黑底白字，考研、自习必备。", url: "#", mark: "TIME", badge: "内置", category: "通用工具", group: "时间与生活", platform: ["Web"], year: "2026", status: "inline", inlineType: "clock-timer", needsNet: false },
       { name: "番茄时钟", tagline: "极简专注计时器。", longDesc: "25分钟工作，5分钟休息的番茄工作法。", url: "#", mark: "25", badge: "内置", category: "通用工具", group: "时间与生活", platform: ["Web"], year: "2026", status: "inline", inlineType: "pomodoro", needsNet: false },
-      { name: "待办清单", tagline: "本地存储的极简 Todo List。", longDesc: "纯前端 LocalStorage 保存待办事项。", url: "#", mark: "TODO", badge: "内置", category: "通用工具", group: "时间与生活", platform: ["Web"], year: "2026", status: "inline", inlineType: "todo", needsNet: false },
-      { name: "习惯打卡", tagline: "本地存储的习惯追踪格子。", longDesc: "每天点击打卡，绿色记录你的坚持。", url: "#", mark: "HABIT", badge: "内置", category: "通用工具", group: "时间与生活", platform: ["Web"], year: "2026", status: "inline", inlineType: "habit", needsNet: false },
+      { name: "待办与打卡", tagline: "日历格子管理每日待办，同时一键打卡。", longDesc: "任务与习惯合一：在月历格子里查看每日待办进度，点击格子打卡，右侧面板增删当天任务，数据保存在本地。", url: "#", mark: "TODO", badge: "内置", category: "通用工具", group: "时间与生活", platform: ["Web"], year: "2026", status: "inline", inlineType: "todo-board", needsNet: false },
       { name: "随机抽奖机", tagline: "输入选项，随机抽取。", longDesc: "带滚动抽奖特效，支持多人/多选项。", url: "#", mark: "DICE", badge: "内置", category: "通用工具", group: "时间与生活", platform: ["Web"], year: "2026", status: "inline", inlineType: "random-picker", needsNet: false },
       { name: "2FA 识别器", tagline: "输入 otpauth 链接或上传二维码。", longDesc: "纯前端 TOTP 生成器。", url: "#", mark: "2FA", badge: "内置", category: "通用工具", group: "时间与生活", platform: ["Web"], year: "2026", status: "inline", inlineType: "totp", needsNet: true },
       
@@ -2328,41 +2348,179 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('btn-pomo-start').textContent = '开始';
             pomoRunning = false;
           });
-        } else if (data.inlineType === 'todo') {
+        } else if (data.inlineType === 'todo-board') {
           mInlineTool.innerHTML = `
-            <div class="inline-btn-row">
-              <input type="text" id="todo-input" class="inline-input" placeholder="添加新任务..." style="margin-bottom:0; flex:1;">
-              <button class="btn" id="btn-todo-add">添加</button>
+            <div class="tb-head">
+              <button class="tb-nav" id="tb-prev">‹</button>
+              <div class="tb-month" id="tb-month"></div>
+              <button class="tb-nav" id="tb-next">›</button>
             </div>
-            <div id="todo-list" class="todo-list"></div>
+            <div class="tb-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+            <div class="todo-grid" id="tb-grid"></div>
+            <div class="tb-panel">
+              <div class="tb-panel-head">
+                <div class="tb-date" id="tb-sel-date"></div>
+                <button class="tb-mark" id="tb-mark">○ 打卡</button>
+              </div>
+              <div class="inline-btn-row">
+                <input type="text" id="todo-input" class="inline-input" placeholder="为这一天添加待办..." style="margin-bottom:0; flex:1;">
+                <button class="btn" id="btn-todo-add">添加</button>
+              </div>
+              <div id="todo-list" class="todo-list"></div>
+            </div>
+            <div class="tb-stats">
+              <span id="tb-stat-mark"></span>
+              <span id="tb-stat-todo"></span>
+            </div>
           `;
-          let todos = JSON.parse(localStorage.getItem('stech_todos') || '[]');
-          const listEl = document.getElementById('todo-list');
-          const renderTodo = () => {
-            listEl.innerHTML = '';
-            todos.forEach((t, i) => {
+          const KEY = 'stech_daily';
+          const pad2 = n => String(n).padStart(2, '0');
+          const keyOf = (y, m, d) => `${y}-${pad2(m + 1)}-${pad2(d)}`;
+          const today = new Date();
+          const todayKey = keyOf(today.getFullYear(), today.getMonth(), today.getDate());
+
+          let store = JSON.parse(localStorage.getItem(KEY) || 'null');
+          if (!store) {
+            store = {};
+            // 迁移旧数据：待办 -> 今天，习惯打卡 -> 对应日期标记
+            try {
+              const oldTodos = JSON.parse(localStorage.getItem('stech_todos') || '[]');
+              const oldHabits = JSON.parse(localStorage.getItem('stech_habits') || '[]');
+              if (oldTodos.length) store[todayKey] = { mark: false, items: oldTodos.map(t => ({ text: t.text, done: !!t.done })) };
+              oldHabits.forEach(k => { store[k] = store[k] || { mark: true, items: [] }; store[k].mark = true; });
+            } catch (e) {}
+            localStorage.setItem(KEY, JSON.stringify(store));
+          }
+          const saveStore = () => localStorage.setItem(KEY, JSON.stringify(store));
+          const dayOf = k => { if (!store[k]) store[k] = { mark: false, items: [] }; return store[k]; };
+
+          let viewY = today.getFullYear(), viewM = today.getMonth();
+          let selKey = todayKey;
+
+          const gridEl2 = document.getElementById('tb-grid');
+          const listEl2 = document.getElementById('todo-list');
+          const markBtn = document.getElementById('tb-mark');
+
+          const renderPanel = () => {
+            const day = dayOf(selKey);
+            const [y, m, d] = selKey.split('-').map(Number);
+            const wd = '日一二三四五六'[new Date(y, m - 1, d).getDay()];
+            document.getElementById('tb-sel-date').textContent =
+              `${m}月${d}日 周${wd}${selKey === todayKey ? ' · 今天' : ''}`;
+            markBtn.textContent = day.mark ? '✓ 已打卡' : '○ 打卡';
+            markBtn.classList.toggle('on', day.mark);
+
+            listEl2.innerHTML = '';
+            if (!day.items.length) {
+              const empty = document.createElement('div');
+              empty.className = 'tb-empty';
+              empty.textContent = '这一天还没有待办';
+              listEl2.appendChild(empty);
+            }
+            day.items.forEach((t, i) => {
               const item = document.createElement('div');
               item.className = 'todo-item' + (t.done ? ' done' : '');
               const text = document.createElement('span');
               text.style.cssText = 'cursor:pointer; flex:1;';
               text.textContent = t.text;
-              text.addEventListener('click', () => { todos[i].done = !todos[i].done; renderTodo(); });
+              text.addEventListener('click', () => {
+                day.items[i].done = !day.items[i].done;
+                saveStore(); renderPanel(); renderGrid();
+              });
               const del = document.createElement('button');
               del.textContent = '×';
-              del.addEventListener('click', () => { todos.splice(i, 1); renderTodo(); });
+              del.addEventListener('click', () => {
+                day.items.splice(i, 1);
+                if (!day.items.length && !day.mark) delete store[selKey];
+                saveStore(); renderPanel(); renderGrid();
+              });
               item.appendChild(text); item.appendChild(del);
-              listEl.appendChild(item);
+              listEl2.appendChild(item);
             });
-            localStorage.setItem('stech_todos', JSON.stringify(todos));
           };
-          document.getElementById('btn-todo-add').addEventListener('click', () => {
-            const v = document.getElementById('todo-input').value.trim();
-            if (!v) return;
-            todos.push({ text: v, done: false });
-            document.getElementById('todo-input').value = '';
-            renderTodo();
+
+          const renderStats = () => {
+            const prefix = `${viewY}-${pad2(viewM + 1)}`;
+            let marked = 0, todoDone = 0, todoTotal = 0;
+            Object.keys(store).forEach(k => {
+              if (!k.startsWith(prefix)) return;
+              const d = store[k];
+              if (d.mark) marked++;
+              todoTotal += d.items.length;
+              todoDone += d.items.filter(t => t.done).length;
+            });
+            document.getElementById('tb-stat-mark').textContent = `本月打卡 ${marked} 天`;
+            document.getElementById('tb-stat-todo').textContent =
+              todoTotal ? `待办完成 ${todoDone}/${todoTotal}` : '本月暂无待办';
+          };
+
+          const renderGrid = () => {
+            document.getElementById('tb-month').textContent = `${viewY}年${viewM + 1}月`;
+            gridEl2.innerHTML = '';
+            const firstDay = new Date(viewY, viewM, 1).getDay();
+            const daysInMonth = new Date(viewY, viewM + 1, 0).getDate();
+            for (let i = 0; i < firstDay; i++) {
+              const blank = document.createElement('div');
+              blank.className = 'tb-cell blank';
+              gridEl2.appendChild(blank);
+            }
+            for (let d = 1; d <= daysInMonth; d++) {
+              const k = keyOf(viewY, viewM, d);
+              const data2 = store[k];
+              const cell = document.createElement('div');
+              cell.className = 'tb-cell';
+              if (k === todayKey) cell.classList.add('today');
+              if (k === selKey) cell.classList.add('selected');
+              if (data2 && data2.mark) cell.classList.add('marked');
+              cell.textContent = d;
+              if (data2 && data2.items.length) {
+                const dots = document.createElement('div');
+                dots.className = 'tb-dots';
+                data2.items.slice(0, 3).forEach(t => {
+                  const i2 = document.createElement('i');
+                  if (t.done) i2.className = 'on';
+                  dots.appendChild(i2);
+                });
+                cell.appendChild(dots);
+              }
+              cell.addEventListener('click', () => {
+                selKey = k;
+                renderGrid(); renderPanel();
+              });
+              gridEl2.appendChild(cell);
+            }
+            renderStats();
+          };
+
+          document.getElementById('tb-prev').addEventListener('click', () => {
+            viewM--; if (viewM < 0) { viewM = 11; viewY--; }
+            renderGrid();
           });
-          renderTodo();
+          document.getElementById('tb-next').addEventListener('click', () => {
+            viewM++; if (viewM > 11) { viewM = 0; viewY++; }
+            renderGrid();
+          });
+          markBtn.addEventListener('click', () => {
+            const day = dayOf(selKey);
+            day.mark = !day.mark;
+            if (!day.mark && !day.items.length) delete store[selKey];
+            saveStore(); renderPanel(); renderGrid();
+          });
+          const addTodo = () => {
+            const input = document.getElementById('todo-input');
+            const v = input.value.trim();
+            if (!v) return;
+            dayOf(selKey).items.push({ text: v, done: false });
+            input.value = '';
+            saveStore(); renderPanel(); renderGrid();
+          };
+          document.getElementById('btn-todo-add').addEventListener('click', addTodo);
+          document.getElementById('todo-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); addTodo(); }
+          });
+
+          renderGrid();
+          renderPanel();
         } else if (data.inlineType === 'random-picker') {
           mInlineTool.innerHTML = `
             <div class="inline-input"><textarea id="dec-input" class="inline-input" placeholder="输入候选项，每行一个..." style="height:80px; resize:vertical; margin-bottom:8px;"></textarea></div>
@@ -2437,42 +2595,6 @@ document.addEventListener('DOMContentLoaded', () => {
             };
             update();
             overlay._intv = setInterval(update, 1000);
-          });
-        } else if (data.inlineType === 'habit') {
-          mInlineTool.innerHTML = `
-            <div style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;">点击格子进行打卡，数据保存在本地。</div>
-            <div class="habit-grid" id="habit-grid"></div>
-            <div style="text-align:center; margin-top:12px;">
-              <button class="btn btn-outline" id="btn-habit-reset" style="font-size:0.75rem;">重置本月打卡</button>
-            </div>
-          `;
-          let habits = JSON.parse(localStorage.getItem('stech_habits') || '[]');
-          const grid = document.getElementById('habit-grid');
-          const now = new Date();
-          const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-          const renderHabit = () => {
-            grid.innerHTML = '';
-            for(let i=1; i<=daysInMonth; i++) {
-              const dateStr = `${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2,'0')}-${i.toString().padStart(2,'0')}`;
-              const cell = document.createElement('div');
-              cell.className = 'habit-cell ' + (habits.includes(dateStr) ? 'done' : '');
-              cell.textContent = i;
-              cell.addEventListener('click', () => {
-                if (habits.includes(dateStr)) habits = habits.filter(d => d !== dateStr);
-                else habits.push(dateStr);
-                localStorage.setItem('stech_habits', JSON.stringify(habits));
-                cell.classList.toggle('done');
-              });
-              grid.appendChild(cell);
-            }
-          };
-          renderHabit();
-          document.getElementById('btn-habit-reset').addEventListener('click', () => {
-            if(confirm('确定要重置本月打卡吗？')) {
-              habits = habits.filter(d => !d.startsWith(`${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2,'0')}`));
-              localStorage.setItem('stech_habits', JSON.stringify(habits));
-              renderHabit();
-            }
           });
         }
       } else if (data.status === 'external') {
