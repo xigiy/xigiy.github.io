@@ -1,0 +1,164 @@
+/* ============================================================
+   主题系统 —— 原样保留原站的 6 套主题变量、字体与装饰层
+   仅改变设计语言（系统外壳），主题视觉本身不变
+   ============================================================ */
+
+:root {
+  --font-family: "NanoPyongHanHei", -apple-system, sans-serif;
+  --radius: 0px;
+  --bg: #fafafa; --ink: #111111; --muted: #71717a; --line: #111111;
+  --border-style: solid; --border-width: 1px;
+  --card-bg: #ffffff; --card-hover-bg: #111111; --card-hover-ink: #ffffff;
+  --filter-bg: #ffffff; --filter-ink: #111111; --filter-active-bg: #111111; --filter-active-ink: #ffffff;
+  --bg-image:
+    linear-gradient(to right, rgba(0,0,0,0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0,0,0,0.05) 1px, transparent 1px);
+  --bg-size: 24px 24px; --bg-shift: 24px; --bg-speed: 3s;
+  --pattern-opacity: 0.05;
+  --pattern-image: linear-gradient(45deg, currentColor 25%, transparent 25%, transparent 75%, currentColor 75%, currentColor);
+  --pattern-size: 8px 8px;
+  --hover-bg: rgba(0,0,0,0.06);
+}
+
+/* 通用工具 —— 白（默认）*/
+body[data-theme="通用工具"] {
+  --font-family: "NanoPyongHanHei", -apple-system, sans-serif;
+  --radius: 0px;
+  --bg: #fafafa; --ink: #111111; --muted: #71717a; --line: #111111;
+  --card-bg: #ffffff; --card-hover-bg: #111111; --card-hover-ink: #ffffff;
+  --filter-bg: #ffffff; --filter-ink: #111111; --filter-active-bg: #111111; --filter-active-ink: #ffffff;
+  --bg-image:
+    linear-gradient(to right, rgba(0,0,0,0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0,0,0,0.05) 1px, transparent 1px);
+  --bg-size: 24px 24px; --bg-shift: 24px; --bg-speed: 3s;
+  --pattern-opacity: 0.05;
+  --pattern-image: linear-gradient(45deg, currentColor 25%, transparent 25%, transparent 75%, currentColor 75%, currentColor);
+  --pattern-size: 8px 8px;
+  --hover-bg: rgba(0,0,0,0.06);
+}
+
+/* v/s —— 黑白点阵 */
+body[data-theme="v/s"] {
+  --font-family: "BoutiqueBitmap9x9", sans-serif;
+  --bg: #000000; --ink: #ffffff; --muted: #a1a1aa; --line: #ffffff;
+  --card-bg: #000000; --card-hover-bg: #ffffff; --card-hover-ink: #000000;
+  --filter-bg: #000000; --filter-ink: #ffffff; --filter-active-bg: #ffffff; --filter-active-ink: #000000;
+  --bg-image: linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+  --pattern-opacity: 0.1;
+  --pattern-image: repeating-linear-gradient(-45deg, #fff 0, #fff 1px, transparent 1px, transparent 6px);
+  --pattern-size: auto;
+  --hover-bg: rgba(255,255,255,0.1);
+}
+
+/* LXH —— 罗小黑绿 */
+body[data-theme="LXH"] {
+  --font-family: "NaikaiFont", sans-serif;
+  --radius: 10px;
+  --bg: #F4F6F0; --ink: #2C3520; --muted: #6A7A58; --line: #9EB26A; --border-width: 3px;
+  --card-bg: #ffffff; --card-hover-bg: #9EB26A; --card-hover-ink: #F4F6F0;
+  --filter-bg: #F4F6F0; --filter-ink: #2C3520; --filter-active-bg: #9EB26A; --filter-active-ink: #F4F6F0;
+  --bg-image: radial-gradient(rgba(158,178,106,0.3) 1.5px, transparent 1.5px);
+  --bg-size: 20px 20px; --bg-shift: 20px; --bg-speed: 6s;
+  --pattern-opacity: 0.15;
+  --pattern-image: radial-gradient(currentColor 1px, transparent 1px);
+  --pattern-size: 12px 12px;
+  --hover-bg: rgba(158,178,106,0.25);
+}
+
+/* MC —— 我的世界 */
+body[data-theme="MC"] {
+  --font-family: "Unifont", sans-serif;
+  font-weight: normal;
+  --radius: 0px;
+  --bg: #24301c; --ink: #e8dcc4; --muted: #a89a7e; --line: #5a4632; --border-width: 2px;
+  --card-bg: #2f3d24; --card-hover-bg: #79553d; --card-hover-ink: #f5ecd7;
+  --filter-bg: #2f3d24; --filter-ink: #e8dcc4; --filter-active-bg: #79553d; --filter-active-ink: #f5ecd7;
+  --bg-image: linear-gradient(to right, rgba(0,0,0,0.15) 2px, transparent 2px), linear-gradient(to bottom, rgba(0,0,0,0.15) 2px, transparent 2px);
+  --bg-size: 16px 16px; --bg-shift: 16px; --bg-speed: 6s;
+  --pattern-opacity: 0.12;
+  --pattern-image: conic-gradient(#5a4632 25%, #3a2d20 25% 50%, #5a4632 50% 75%, #3a2d20 75%);
+  --pattern-size: 16px 16px;
+  --hover-bg: rgba(121,85,61,0.3);
+}
+
+/* 中V —— VOCALOID 蓝 */
+body[data-theme="中V"] {
+  --font-family: "MaokenAssortedSans", sans-serif;
+  --bg: #f0f9ff; --ink: #0c4a6e; --muted: #0369a1; --line: #38bdf8; --border-width: 1px;
+  --card-bg: #e0f2fe; --card-hover-bg: #0284c7; --card-hover-ink: #ffffff;
+  --filter-bg: #f0f9ff; --filter-ink: #0c4a6e; --filter-active-bg: #0ea5e9; --filter-active-ink: #ffffff;
+  --bg-image: linear-gradient(to right, rgba(14,165,233,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(14,165,233,0.08) 1px, transparent 1px);
+  --pattern-opacity: 0.08;
+  --pattern-image: linear-gradient(90deg, currentColor 2px, transparent 2px), linear-gradient(0deg, currentColor 2px, transparent 2px);
+  --pattern-size: 16px 16px;
+  --hover-bg: rgba(14,165,233,0.15);
+}
+
+/* 原创外链 —— 紫 */
+body[data-theme="原创外链"] {
+  --font-family: "NanoPyongHanHei", -apple-system, sans-serif;
+  --radius: 0px;
+  --bg: #2b1b4d; --ink: #ffffff; --muted: #c9bcf0; --line: #ffffff;
+  --card-bg: #35235f; --card-hover-bg: #ffffff; --card-hover-ink: #2b1b4d;
+  --filter-bg: #35235f; --filter-ink: #ffffff; --filter-active-bg: #ffffff; --filter-active-ink: #2b1b4d;
+  --bg-image:
+    linear-gradient(to right, rgba(255,255,255,0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.07) 1px, transparent 1px);
+  --bg-size: 24px 24px; --bg-shift: 24px; --bg-speed: 3s;
+  --pattern-opacity: 0.08;
+  --pattern-image: linear-gradient(45deg, currentColor 25%, transparent 25%, transparent 75%, currentColor 75%, currentColor);
+  --pattern-size: 8px 8px;
+  --hover-bg: rgba(255,255,255,0.12);
+}
+
+/* ============ 圈层背景装饰层（原样保留）============ */
+#bg-decorations {
+  position: fixed; inset: 0; z-index: -2; pointer-events: none; overflow: hidden;
+}
+.deco { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s ease; }
+.deco-vs {
+  background-image: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.03) 2px, rgba(255,255,255,0.03) 4px);
+}
+body[data-theme=""] .deco-vs, body[data-theme="通用工具"] .deco-vs, body[data-theme="v/s"] .deco-vs { opacity: 1; }
+.deco-zhongv {
+  background:
+    radial-gradient(circle at 15% 20%, rgba(102, 204, 255, 0.15) 0%, transparent 25%),
+    radial-gradient(circle at 85% 80%, rgba(102, 204, 255, 0.1) 0%, transparent 30%),
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.4) 0%, transparent 60%);
+}
+.deco-zhongv::before {
+  content: ""; position: absolute; bottom: -5vh; left: -10vw; right: -10vw; height: 35vh;
+  background:
+    radial-gradient(circle at 25% 100%, rgba(102, 204, 255, 0.2) 0%, transparent 20%),
+    radial-gradient(circle at 75% 100%, rgba(102, 204, 255, 0.15) 0%, transparent 25%);
+  filter: blur(30px);
+}
+body[data-theme="中V"] .deco-zhongv { opacity: 1; }
+.deco-lxh {
+  background:
+    radial-gradient(circle at 10% 15%, rgba(255,255,255,0.6) 1px, transparent 1px),
+    radial-gradient(circle at 85% 25%, rgba(255,255,255,0.5) 1.5px, transparent 1.5px),
+    radial-gradient(circle at 40% 60%, rgba(255,255,255,0.4) 1px, transparent 1px),
+    radial-gradient(circle at 70% 10%, rgba(255,255,255,0.7) 1.2px, transparent 1.2px),
+    radial-gradient(circle at 25% 45%, rgba(255,255,255,0.5) 0.8px, transparent 0.8px);
+  background-size: 120px 120px, 180px 180px, 100px 100px, 200px 200px, 150px 150px;
+}
+.deco-lxh::before {
+  content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 18vh;
+  background: linear-gradient(to top, rgba(44, 53, 32, 0.12), transparent);
+  clip-path: polygon(0 100%, 0 55%, 12% 25%, 28% 60%, 45% 15%, 62% 55%, 78% 30%, 100% 65%, 100% 100%);
+}
+.deco-lxh::after {
+  content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 8vh;
+  background: linear-gradient(to top, rgba(44, 53, 32, 0.08), transparent);
+}
+body[data-theme="LXH"] .deco-lxh { opacity: 1; }
+
+#three-canvas {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  z-index: -1; pointer-events: none; opacity: 0.65;
+  transition: opacity 0.5s ease;
+}
+
+@keyframes scrollGrid { from { background-position: 0 0; } to { background-position: var(--bg-shift) var(--bg-shift); } }
+body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none !important; transition: none !important; }
