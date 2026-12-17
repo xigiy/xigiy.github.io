@@ -8,6 +8,7 @@ import { initTopbar } from './shell/topbar';
 import { initLockscreen, showLockscreen } from './shell/lockscreen';
 import { initDesktop } from './shell/desktop';
 import { initWindowManager, openApp } from './shell/windowManager';
+import { initMobileNav } from './shell/mobileNav';
 import { SYSTEM_APPS } from './apps/registry';
 
 /** 启动动画 */
@@ -108,6 +109,7 @@ async function main() {
   const osRoot = document.getElementById('os-root')!;
   initDesktop(osRoot);       // 先创建 #window-layer
   initWindowManager();       // 再定位它（依赖上面的 DOM）
+  initMobileNav();           // 手机版系统导航 + 手势
   initLockscreen();
 
   // 事件总线

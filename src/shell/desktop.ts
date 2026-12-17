@@ -153,6 +153,23 @@ function openFolder(cat: string) {
   renderPanel();
 }
 
+/** 返回上一级（文件夹 → 桌面），返回是否消费了这次返回 */
+export function closeTopFolder(): boolean {
+  if (!currentFolder) return false;
+  currentFolder = null;
+  applyTheme(store.getTheme());
+  renderPanel();
+  return true;
+}
+
+/** 回到桌面根（主页键）：退出文件夹并恢复用户选定主题 */
+export function closeAllFolders() {
+  if (!currentFolder) return;
+  currentFolder = null;
+  applyTheme(store.getTheme());
+  renderPanel();
+}
+
 function renderFolder(panel: HTMLElement, cat: string) {
   const tools = TOOLS.filter(t => t.category === cat);
   panel.innerHTML = `

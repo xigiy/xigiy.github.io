@@ -3,11 +3,12 @@ import { bus, EVT } from '../core/bus';
 import { isBuiltin, BUILTIN } from '../apps/registry';
 import { store } from '../core/store';
 
-interface WinRec {
+export interface WinRec {
   id: number;
   el: HTMLElement;
   tool: Tool;
   minimized: boolean;
+  mobile: boolean;
 }
 
 let layer: HTMLElement;
@@ -64,58 +65,74 @@ export function openApp(tool: Tool) {
 
 function createWindow(tool: Tool, render: (body: HTMLElement) => void) {
   const id = ++seq;
+  const isMobile = window.innerWidth < 768;
   const win = document.createElement('div');
-  win.className = 'app-window';
+  win.className = 'app-window' + (isMobile ? ' mobile-app' : '');
   win.dataset.id = String(id);
   win.style.zIndex = String(++zTop);
 
-  // 尺寸与位置
-  const W = Math.min(720, window.innerWidth - 40);
-  const H = Math.min(560, window.innerHeight - 70);
-  const offset = (wins.length % 6) * 24;
-  const left = Math.max(10, Math.min(window.innerWidth - W - 10, 100 + offset));
-  const top = Math.max(10, Math.min(window.innerHeight - H - 10, 60 + offset));
-  win.style.width = W + 'px';
-  win.style.height = H + 'px';
-  win.style.left = isNaN(left) ? '80px' : left + 'px';
-  win.style.top = isNaN(top) ? '60px' : top + 'px';
-
   const badgeColor = tool.color || '#3b82f6';
-  win.innerHTML = `
-    <div class="win-titlebar">
-      <div class="win-dots">
-        <span class="win-dot close" data-act="close" title="关闭"></span>
-        <span class="win-dot min" data-act="min" title="最小化"></span>
-        <span class="win-dot max" data-act="max" title="最大化"></span>
+
+  if (isMobile) {
+    // 手机：沉浸式全屏应用，顶部为 App 栏（返回 + 标题 + 关闭），无拖拽/缩放/红绿点
+    win.innerHTML = `
+      <div class="app-topbar">
+        <button class="app-back" data-act="back" title="返回桌面">‹</button>
+        <span class="app-mark" style="background:${badgeColor}">${tool.mark.slice(0, 4)}</span>
+        <span class="app-name">${tool.name}</span>
+        <button class="app-close" data-act="close" title="关闭">×</button>
       </div>
-      <span class="win-title" style="background:${badgeColor};color:#fff;padding:2px 8px;border-radius:5px;font-size:.7rem">${tool.mark}</span>
-      <span class="win-title">${tool.name}</span>
-      <span class="win-badge">${tool.badge}</span>
-    </div>
-    <div class="win-body"></div>
-    <div class="win-resize"></div>`;
+      <div class="win-body"></div>`;
+  } else {
+    // 桌面：可拖动窗口
+    const W = Math.min(720, window.innerWidth - 40);
+    const H = Math.min(560, window.innerHeight - 70);
+    const offset = (wins.length % 6) * 24;
+    const left = Math.max(10, Math.min(window.innerWidth - W - 10, 100 + offset));
+    const top = Math.max(10, Math.min(window.innerHeight - H - 10, 60 + offset));
+    win.style.width = W + 'px';
+    win.style.height = H + 'px';
+    win.style.left = isNaN(left) ? '80px' : left + 'px';
+    win.style.top = isNaN(top) ? '60px' : top + 'px';
+    win.innerHTML = `
+      <div class="win-titlebar">
+        <div class="win-dots">
+          <span class="win-dot close" data-act="close" title="关闭"></span>
+          <span class="win-dot min" data-act="min" title="最小化"></span>
+          <span class="win-dot max" data-act="max" title="最大化"></span>
+        </div>
+        <span class="win-title" style="background:${badgeColor};color:#fff;padding:2px 8px;border-radius:5px;font-size:.7rem">${tool.mark}</span>
+        <span class="win-title">${tool.name}</span>
+        <span class="win-badge">${tool.badge}</span>
+      </div>
+      <div class="win-body"></div>
+      <div class="win-resize"></div>`;
+  }
 
   const body = win.querySelector('.win-body') as HTMLElement;
   render(body);
 
-  const rec: WinRec = { id, el: win, tool, minimized: false };
+  const rec: WinRec = { id, el: win, tool, minimized: false, mobile: isMobile };
   wins.push(rec);
   layer.appendChild(win);
   focusWin(rec);
+  updateAppOpenState();
 
   // 事件
-  win.querySelectorAll('.win-dot').forEach(dot => {
-    (dot as HTMLElement).addEventListener('click', (e) => {
+  win.querySelectorAll('[data-act]').forEach(btn => {
+    (btn as HTMLElement).addEventListener('click', (e) => {
       e.stopPropagation();
-      const act = (dot as HTMLElement).dataset.act;
-      if (act === 'close') closeWin(rec);
+      const act = (btn as HTMLElement).dataset.act;
+      if (act === 'close' || act === 'back') closeWin(rec);
       else if (act === 'min') minimizeWin(rec);
       else if (act === 'max') win.classList.toggle('maximized');
     });
   });
 
-  makeDraggable(win, win.querySelector('.win-titlebar') as HTMLElement);
-  makeResizable(win, win.querySelector('.win-resize') as HTMLElement);
+  if (!isMobile) {
+    makeDraggable(win, win.querySelector('.win-titlebar') as HTMLElement);
+    makeResizable(win, win.querySelector('.win-resize') as HTMLElement);
+  }
   win.addEventListener('pointerdown', () => focusWin(rec));
 }
 
@@ -132,12 +149,20 @@ function closeWin(rec: WinRec) {
   rec.el.classList.add('closing');
   setTimeout(() => rec.el.remove(), 180);
   updateDock();
+  updateAppOpenState();
+}
+
+/** 手机端有应用打开时隐藏系统顶栏，让 App 成为唯一顶部 */
+function updateAppOpenState() {
+  const anyOpen = wins.some(w => !w.minimized);
+  document.body.classList.toggle('app-open', anyOpen);
 }
 
 function minimizeWin(rec: WinRec) {
   rec.minimized = true;
   rec.el.classList.add('minimized');
   updateDock();
+  updateAppOpenState();
 }
 
 export function restoreWin(id: number) {
@@ -146,9 +171,34 @@ export function restoreWin(id: number) {
   rec.minimized = false;
   rec.el.classList.remove('minimized');
   focusWin(rec);
+  updateAppOpenState();
 }
 
 export function getOpenWins() { return wins.slice(); }
+
+/** 取当前最顶层的可见窗口 */
+export function topWindow(): WinRec | undefined {
+  return wins.filter(w => !w.minimized).sort((a, b) => Number(b.el.style.zIndex) - Number(a.el.style.zIndex))[0];
+}
+
+/** 关闭最顶层窗口，返回是否关闭了窗口 */
+export function closeTopWindow(): boolean {
+  const top = topWindow();
+  if (!top) return false;
+  closeWin(top);
+  return true;
+}
+
+/** 关闭指定窗口 */
+export function closeWinById(id: number) {
+  const rec = wins.find(w => w.id === id);
+  if (rec) closeWin(rec);
+}
+
+/** 关闭全部窗口 */
+export function closeAllWindows() {
+  wins.slice().forEach(closeWin);
+}
 
 function updateDock() { bus.emit('dock-update'); }
 

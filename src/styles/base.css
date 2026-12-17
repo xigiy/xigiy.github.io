@@ -304,10 +304,85 @@ body:not([data-theme="通用工具"]):not([data-theme=""]) .desktop-wallpaper {
 .win-body.no-pad { padding: 0; }
 .win-resize { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; z-index: 5; }
 
+/* ============================================================
+   手机版：沉浸式应用 + 系统导航（不照搬桌面窗口）
+   ============================================================ */
+/* 手机应用顶部 App 栏（默认隐藏，仅 mobile-app 内显示） */
+.app-topbar { display: none; }
+
+#mobile-nav { display: none; }
+#recents-view { display: none; }
+
 @media (max-width: 767px) {
-  #window-layer { inset: 32px 0 0 0; }
-  .app-window { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; border-radius: 0; border: none; }
-  .win-body { padding: 16px; }
+  #window-layer { inset: 0 0 0 0; }
+  /* 手机应用：铺满屏幕，去掉桌面窗口的拖拽/缩放/阴影 */
+  .app-window.mobile-app {
+    left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important;
+    border: none; border-radius: 0; box-shadow: none; min-width: 0; min-height: 0;
+    animation: appIn .25s cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes appIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .app-window.mobile-app.closing { animation: appOut .18s ease both; }
+  @keyframes appOut { from { opacity: 1; } to { opacity: 0; transform: translateY(24px); } }
+  .app-window.mobile-app .win-titlebar, .app-window.mobile-app .win-resize { display: none; }
+
+  /* 顶部 App 栏 */
+  .app-topbar {
+    display: flex; align-items: center; gap: 10px; flex: 0 0 auto;
+    height: calc(52px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 12px 0;
+    border-bottom: var(--border-width) var(--border-style) var(--line); background: var(--bg);
+  }
+  .app-topbar button {
+    width: 38px; height: 38px; flex: 0 0 auto; border: none; background: transparent;
+    color: var(--ink); font-size: 1.6rem; line-height: 1; display: flex; align-items: center; justify-content: center;
+  }
+  .app-topbar .app-back { font-size: 2rem; }
+  .app-topbar .app-close { font-size: 1.5rem; opacity: .7; }
+  .app-topbar .app-mark {
+    font-size: .62rem; font-weight: 700; color: #fff; padding: 3px 7px; border-radius: 5px; letter-spacing: .04em;
+  }
+  .app-topbar .app-name { font-size: .95rem; font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app-window.mobile-app .win-body { padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); }
+
+  /* 底部系统导航条 */
+  #mobile-nav {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 3000;
+    height: calc(52px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
+    background: var(--bg); border-top: var(--border-width) var(--border-style) var(--line);
+    align-items: center; justify-content: space-around;
+  }
+  #mobile-nav .nav-btn {
+    flex: 1; height: 100%; border: none; background: transparent; color: var(--ink);
+    font-size: 1.7rem; display: flex; align-items: center; justify-content: center;
+  }
+  #mobile-nav .nav-btn:active { background: var(--hover-bg); }
+  /* 给桌面/窗口留出底部导航高度 */
+  #desktop { bottom: calc(32px + 52px); }
+  #window-layer { bottom: calc(52px + env(safe-area-inset-bottom)); }
+  /* 应用打开时隐藏桌面顶栏，App 栏成为唯一顶部 */
+  body.app-open #topbar { display: none; }
+  body.app-open #desktop { display: none; }
+  body.app-open #window-layer { top: 0; bottom: calc(52px + env(safe-area-inset-bottom)); }
+
+  /* 多任务视图 */
+  #recents-view {
+    display: none; position: fixed; inset: 0; z-index: 3500;
+    background: var(--bg); padding: calc(20px + env(safe-area-inset-top)) 16px 20px;
+    flex-direction: column;
+  }
+  #recents-view.active { display: flex; animation: recentsIn .2s ease both; }
+  @keyframes recentsIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .recents-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; font-weight: 600; }
+  .recents-head button { border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 6px 12px; border-radius: 6px; font-size: .75rem; }
+  .recents-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 14px; align-content: start; overflow: auto; }
+  .recents-card { text-align: center; cursor: pointer; }
+  .rc-icon {
+    width: 100%; aspect-ratio: 1; border-radius: 14px; color: #fff; font-weight: 700; font-size: 1.1rem;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(0,0,0,.18);
+  }
+  .rc-name { font-size: .74rem; margin-top: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .recents-empty, .recents-hint { text-align: center; opacity: .55; font-size: .78rem; }
+  .recents-hint { margin-top: auto; padding-top: 20px; }
 }
 
 /* ============================================================
