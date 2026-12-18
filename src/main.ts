@@ -2,9 +2,10 @@ import './styles/themes.css';
 import './styles/base.css';
 import './styles/ui.css';
 
-import { store, applyTheme } from './core/store';
+import { store, applyTheme, applyPrefs } from './core/store';
 import { bus, EVT } from './core/bus';
 import { initEffects } from './fx/effects';
+import { loadAnime } from './fx/anim';
 import { initTopbar } from './shell/topbar';
 import { initLockscreen, showLockscreen, updateLockTheme } from './shell/lockscreen';
 import { initDesktop } from './shell/desktop';
@@ -101,7 +102,11 @@ async function main() {
   const themeParam = urlParams.get('theme');
   if (themeParam) applyTheme(themeParam as any);
   else applyTheme(store.getTheme());
-  if (store.getNoAnim() || urlParams.get('noanim') === '1') document.body.classList.add('no-anim');
+  applyPrefs();
+  if (urlParams.get('noanim') === '1') document.body.classList.add('no-anim');
+
+  // 提前并行加载动画库（离线自动降级）
+  loadAnime();
 
   initToast();
   initEffects();
@@ -126,10 +131,21 @@ async function main() {
   await runBoot();
   // ?desk=1 直接进入桌面（便于预览/调试）；?lock=1 强制锁屏
   const params = new URLSearchParams(location.search);
+  const prefs = store.getPrefs();
   if (params.get('desk') === '1') {
     // 跳过锁屏
-  } else {
-    showLockscreen(params.get('lock') === '1');
+  } else if (params.get('lock') === '1' || (prefs.lockEnabled && prefs.defaultOpen === 'lock')) {
+    showLockscreen(true);
+  } else if (prefs.defaultOpen === 'files') {
+    const { findToolByInlineType } = await import('./apps/registry');
+    const tool = findToolByInlineType('filemanager');
+    if (tool) setTimeout(() => openApp(tool), 200);
+  }
+  // 自动锁屏
+  if (prefs.autoLock > 0) {
+    let timer = setTimeout(() => showLockscreen(true), prefs.autoLock * 60000);
+    const reset = () => { clearTimeout(timer); timer = setTimeout(() => showLockscreen(true), prefs.autoLock * 60000); };
+    ['pointerdown', 'keydown'].forEach(e => window.addEventListener(e, reset, { passive: true }));
   }
   // ?app=<inlineType> 自动打开某应用（调试预览用）
   const appParam = params.get('app');

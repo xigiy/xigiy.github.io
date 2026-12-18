@@ -5,6 +5,7 @@ import { bus, EVT } from '../core/bus';
 import { SYSTEM_APPS } from '../apps/registry';
 import { openApp, getOpenWins } from './windowManager';
 import { icon, toolGlyph, categoryGlyph } from '../core/icons';
+import { animateEntrance } from '../fx/anim';
 import { loadWorkspace, saveWorkspace, customAppToTool, type Workspace } from '../core/workspace';
 
 let root: HTMLElement;
@@ -121,6 +122,7 @@ function renderDesktopPanel(panel: HTMLElement) {
   // 小组件
   renderWidgets(panel.querySelector('#widgets')!, ws);
   bindHead(panel);
+  animateEntrance(panel.querySelectorAll('#app-grid .app-icon, #folder-grid .app-icon'));
 }
 
 /** 手机版面板：专属布局，不照搬电脑版 */
@@ -177,6 +179,7 @@ function renderMobilePanel(panel: HTMLElement) {
 
   renderWidgets(panel.querySelector('#widgets')!, ws);
   bindHead(panel);
+  animateEntrance(panel.querySelectorAll('#mob-apps .mob-app-item, #mob-folders .mob-folder-item'));
 }
 
 function renderWidgets(container: HTMLElement, ws: Workspace) {
@@ -222,7 +225,10 @@ function makeQuickItem(t: Tool): HTMLElement {
 }
 
 function appIconInner(t: Tool): string {
-  const glyph = toolGlyph(t.inlineType, t.mark);
+  // 内置工具用语义图标；外链工具按分类给语义图标（避免彩色方块+文字）
+  const glyph = t.inlineType
+    ? toolGlyph(t.inlineType, t.mark)
+    : (t.status === 'external' ? categoryGlyph(t.category) : toolGlyph(undefined, t.mark));
   const bg = t.color || '#3b82f6';
   return `<div class="ico app-ico" style="--ico:${bg}">${glyph}<span class="ico-shine"></span></div>`;
 }

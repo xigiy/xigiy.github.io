@@ -1,6 +1,7 @@
 import { store } from '../core/store';
 import { bus, EVT } from '../core/bus';
 import { icon } from '../core/icons';
+import { animateLockscreenIn } from '../fx/anim';
 import type { ThemeName } from '../core/types';
 
 let lockEl: HTMLElement;
@@ -111,6 +112,7 @@ export function showLockscreen(force = false) {
   const current = (document.body.getAttribute('data-theme') as ThemeName) || store.getTheme();
   updateLockTheme(current);
   lockEl.classList.add('active');
+  animateLockscreenIn(lockEl);
   const onKey = (e: KeyboardEvent) => {
     if (lockEl.classList.contains('active')) { unlock(); window.removeEventListener('keydown', onKey); }
   };

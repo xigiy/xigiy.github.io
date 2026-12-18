@@ -1,4 +1,6 @@
 /** 装饰特效：星空背景（Canvas 轻量版）+ 彩蛋入口 */
+import { store } from '../core/store';
+
 export function initEffects() {
   // 圈层装饰层
   const deco = document.createElement('div');
@@ -12,6 +14,7 @@ export function initEffects() {
 function initStarfield() {
   const canvas = document.createElement('canvas');
   canvas.id = 'three-canvas';
+  if (!store.getPrefs().starfield) canvas.style.opacity = '0';
   document.body.insertBefore(canvas, document.body.firstChild);
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -29,7 +32,7 @@ function initStarfield() {
   window.addEventListener('resize', resize);
 
   const isDark = () => ['v/s', 'MC', '原创外链'].includes(document.body.getAttribute('data-theme') || '');
-  const STAR_N = 90;
+  const STAR_N = store.getPrefs().particles;
   const stars = Array.from({ length: STAR_N }, () => ({
     x: Math.random() * window.innerWidth,
     y: Math.random() * window.innerHeight,

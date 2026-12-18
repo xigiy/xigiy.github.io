@@ -4,14 +4,12 @@ import {
   closeWinById, type WinRec
 } from './windowManager';
 import { closeTopFolder, closeAllFolders } from './desktop';
-import { icon } from '../core/icons';
+import { icon, toolGlyph } from '../core/icons';
+import { animateRecentsIn } from '../fx/anim';
 
 /**
  * 手机版系统导航：底部三键（返回 / 主页 / 多任务）+ 全面屏手势
- * - 左边缘右滑：返回
- * - 底部上滑：回桌面（主页）
- * - 底部上滑停顿：多任务
- * 仅在触屏/窄屏显示（由 CSS 控制）。
+ * 多任务 = 真正有用的进程切换器：大卡片 + 应用名 + 关闭 + 全部关闭。
  */
 let recentsEl: HTMLElement;
 
@@ -27,7 +25,10 @@ export function initMobileNav() {
   recentsEl = document.createElement('div');
   recentsEl.id = 'recents-view';
   recentsEl.innerHTML = `
-    <div class="recents-head"><span>最近应用</span><button id="recents-clear">全部关闭</button></div>
+    <div class="recents-head">
+      <div><b>多任务</b><span id="recents-count">0 个运行中</span></div>
+      <button id="recents-clear">全部关闭</button>
+    </div>
     <div class="recents-list" id="recents-list"></div>
     <div class="recents-hint">点按卡片恢复 · 上滑卡片关闭</div>`;
   document.body.appendChild(recentsEl);
@@ -54,7 +55,6 @@ export function doBack() {
   closeRecents();
   if (closeTopWindow()) return;
   if (closeTopFolder()) return;
-  // 已在桌面顶层：回到锁屏
   bus.emit(EVT.LOCK_OPEN);
 }
 
@@ -71,17 +71,35 @@ function toggleRecents() {
 function closeRecents() { recentsEl?.classList.remove('active'); }
 
 function renderRecents() {
-  const list = document.getElementById('recents-list');
+  const list = document.getElementById('recents-list') as HTMLElement;
+  const count = document.getElementById('recents-count') as HTMLElement;
   if (!list) return;
   const wins: WinRec[] = getOpenWins();
+  count.textContent = `${wins.length} 个运行中`;
   list.innerHTML = '';
-  if (!wins.length) { list.innerHTML = '<div class="recents-empty">暂无运行中的应用</div>'; return; }
+  if (!wins.length) {
+    list.innerHTML = `
+      <div class="recents-empty">
+        <div class="re-icon">${icon('recents')}</div>
+        <b>暂无运行中的应用</b>
+        <span>回到桌面打开一个应用，它就会出现在这里</span>
+      </div>`;
+    return;
+  }
+  const cards: HTMLElement[] = [];
   wins.forEach(w => {
     const card = document.createElement('div');
     card.className = 'recents-card';
     card.innerHTML = `
-      <div class="rc-icon" style="background:${w.tool.color || '#3b82f6'}">${(w.tool.mark || 'APP').slice(0, 4)}</div>
-      <div class="rc-name">${w.tool.name}</div>`;
+      <div class="rc-preview">
+        <div class="rc-icon" style="background:${grad(w.tool.color || '#3b82f6')}">${toolGlyph(w.tool.inlineType, w.tool.mark)}</div>
+        <span class="rc-state">运行中</span>
+      </div>
+      <div class="rc-name">${w.tool.name}</div>
+      <button class="rc-close" title="关闭">${icon('close')}</button>`;
+    card.querySelector('.rc-close')!.addEventListener('click', (e) => {
+      e.stopPropagation(); closeWinById(w.id); renderRecents();
+    });
     card.addEventListener('click', () => { restoreWin(w.id); closeRecents(); });
     let sy = 0;
     card.addEventListener('touchstart', (e) => { sy = e.touches[0].clientY; }, { passive: true });
@@ -89,7 +107,13 @@ function renderRecents() {
       if (sy - e.changedTouches[0].clientY > 60) { closeWinById(w.id); renderRecents(); }
     }, { passive: true });
     list.appendChild(card);
+    cards.push(card);
   });
+  animateRecentsIn(cards);
+}
+
+function grad(color: string): string {
+  return `linear-gradient(145deg, ${color}, color-mix(in srgb, ${color} 65%, #000))`;
 }
 
 /** 全面屏手势 */
@@ -108,9 +132,7 @@ function initGestures() {
     if (!tracking || window.innerWidth >= 768) return;
     tracking = false;
     const t = e.changedTouches[0];
-    const dx = t.clientX - sx;
-    const dy = t.clientY - sy;
-    const dt = Date.now() - st;
+    const dx = t.clientX - sx, dy = t.clientY - sy, dt = Date.now() - st;
     if (sx <= EDGE && dx > 70 && Math.abs(dy) < 90) { doBack(); return; }
     if (sy >= window.innerHeight - 34 && dy < -80 && Math.abs(dx) < 110) {
       if (dt > 320) { renderRecents(); recentsEl.classList.add('active'); }

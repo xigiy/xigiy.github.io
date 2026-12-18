@@ -3,6 +3,7 @@ import { bus, EVT } from '../core/bus';
 import { isBuiltin, BUILTIN } from '../apps/registry';
 import { store } from '../core/store';
 import { icon } from '../core/icons';
+import { animateWindowIn } from '../fx/anim';
 
 export interface WinRec {
   id: number;
@@ -118,6 +119,7 @@ function createWindow(tool: Tool, render: (body: HTMLElement) => void) {
   layer.appendChild(win);
   focusWin(rec);
   updateAppOpenState();
+  if (!isMobile) animateWindowIn(win);
 
   // 事件
   win.querySelectorAll('[data-act]').forEach(btn => {
