@@ -1,7 +1,8 @@
 import type { ThemeName } from '../core/types';
-import { store, applyTheme } from '../core/store';
+import { store, applyTheme, setUserTheme } from '../core/store';
 import { bus, EVT } from '../core/bus';
 import { toast } from './helpers';
+import { icon } from '../core/icons';
 import * as opfs from '../core/opfs';
 import { TOOLS } from '../data/tools';
 
@@ -20,10 +21,10 @@ export function mountSettings(el: HTMLElement) {
   el.innerHTML = `
     <div class="settings-layout">
       <div class="settings-nav">
-        <button data-sec="appearance" class="active">🎨 外观</button>
-        <button data-sec="system">🖥️ 系统</button>
-        <button data-sec="storage">💾 存储</button>
-        <button data-sec="about">ⓘ 关于</button>
+        <button data-sec="appearance" class="active">${icon('edit')} 外观</button>
+        <button data-sec="system">${icon('app')} 系统</button>
+        <button data-sec="storage">${icon('filemanager')} 存储</button>
+        <button data-sec="about">${icon('info')} 关于</button>
       </div>
       <div class="settings-content" id="set-content"></div>
     </div>`;
@@ -50,7 +51,7 @@ export function mountSettings(el: HTMLElement) {
     content.querySelectorAll('.theme-card').forEach(card => {
       card.addEventListener('click', () => {
         const name = (card as HTMLElement).dataset.theme as ThemeName;
-        applyTheme(name);
+        setUserTheme(name);
         content.querySelectorAll('.theme-card').forEach(c => c.classList.remove('active'));
         card.classList.add('active');
         toast('已切换主题：' + name);

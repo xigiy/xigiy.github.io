@@ -2,6 +2,7 @@ import type { Tool } from '../core/types';
 import { bus, EVT } from '../core/bus';
 import { isBuiltin, BUILTIN } from '../apps/registry';
 import { store } from '../core/store';
+import { icon } from '../core/icons';
 
 export interface WinRec {
   id: number;
@@ -44,7 +45,7 @@ export function openApp(tool: Tool) {
     createWindow(tool, (body) => {
       body.innerHTML = `<div class="tool-intro"><b>${tool.name}</b></div>
         <p style="opacity:.7">${tool.longDesc || tool.tagline}</p>
-        <div class="fm-empty" style="padding:24px 0">🚧 该应用尚未完成<br><span style="font-size:.8rem">占位工具，暂不可用</span></div>`;
+        <div class="fm-empty" style="padding:24px 0">该应用尚未完成<br><span style="font-size:.8rem">占位工具，暂不可用</span></div>`;
     });
     return;
   }
@@ -77,10 +78,10 @@ function createWindow(tool: Tool, render: (body: HTMLElement) => void) {
     // 手机：沉浸式全屏应用，顶部为 App 栏（返回 + 标题 + 关闭），无拖拽/缩放/红绿点
     win.innerHTML = `
       <div class="app-topbar">
-        <button class="app-back" data-act="back" title="返回桌面">‹</button>
+        <button class="app-back" data-act="back" title="返回桌面">${icon('back')}</button>
         <span class="app-mark" style="background:${badgeColor}">${tool.mark.slice(0, 4)}</span>
         <span class="app-name">${tool.name}</span>
-        <button class="app-close" data-act="close" title="关闭">×</button>
+        <button class="app-close" data-act="close" title="关闭">${icon('close')}</button>
       </div>
       <div class="win-body"></div>`;
   } else {

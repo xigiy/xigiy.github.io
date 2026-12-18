@@ -69,7 +69,7 @@ export const lifeTools: Record<string, Mount> = {
       const opts = (el.querySelector('#rp-in') as HTMLTextAreaElement).value.split('\n').map(s => s.trim()).filter(Boolean);
       if (!opts.length) return toast('请输入选项', 'error');
       let i = 0; const scroll = window.setInterval(() => { out.textContent = opts[i++ % opts.length]; }, 70);
-      setTimeout(() => { clearInterval(scroll); out.textContent = '🎉 ' + opts[Math.floor(Math.random() * opts.length)]; }, 1600);
+      setTimeout(() => { clearInterval(scroll); out.textContent = '结果：' + opts[Math.floor(Math.random() * opts.length)]; }, 1600);
     });
   },
 
@@ -207,7 +207,7 @@ export const lifeTools: Record<string, Mount> = {
       (el.querySelector('#tb-date') as HTMLElement).textContent = selected;
       const markBtn = el.querySelector('#tb-mark') as HTMLButtonElement;
       const marked = !!store.marks[selected];
-      markBtn.className = 'tb-mark' + (marked ? ' on' : ''); markBtn.textContent = marked ? '✓ 已打卡' : '打卡';
+      markBtn.className = 'tb-mark' + (marked ? ' on' : ''); markBtn.textContent = marked ? '已打卡' : '打卡';
       const list = el.querySelector('#tb-todos') as HTMLElement; list.innerHTML = '';
       const todos = store.todos[selected] || [];
       if (!todos.length) { const e = document.createElement('div'); e.className = 'tb-empty'; e.textContent = '当天暂无待办'; list.appendChild(e); }

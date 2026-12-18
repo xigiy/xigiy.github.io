@@ -4,6 +4,7 @@ import {
   closeWinById, type WinRec
 } from './windowManager';
 import { closeTopFolder, closeAllFolders } from './desktop';
+import { icon } from '../core/icons';
 
 /**
  * 手机版系统导航：底部三键（返回 / 主页 / 多任务）+ 全面屏手势
@@ -18,9 +19,9 @@ export function initMobileNav() {
   const bar = document.createElement('div');
   bar.id = 'mobile-nav';
   bar.innerHTML = `
-    <button class="nav-btn" data-nav="back" aria-label="返回"><span>‹</span></button>
-    <button class="nav-btn" data-nav="home" aria-label="主页"><span>▢</span></button>
-    <button class="nav-btn" data-nav="recents" aria-label="多任务"><span>▤</span></button>`;
+    <button class="nav-btn" data-nav="back" aria-label="返回">${icon('back')}</button>
+    <button class="nav-btn" data-nav="home" aria-label="主页">${icon('home')}</button>
+    <button class="nav-btn" data-nav="recents" aria-label="多任务">${icon('recents')}</button>`;
   document.body.appendChild(bar);
 
   recentsEl = document.createElement('div');

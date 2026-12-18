@@ -1,5 +1,6 @@
 import './styles/themes.css';
 import './styles/base.css';
+import './styles/ui.css';
 
 import { store, applyTheme } from './core/store';
 import { bus, EVT } from './core/bus';

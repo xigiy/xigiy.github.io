@@ -1,5 +1,6 @@
 import { store } from '../core/store';
 import { bus, EVT } from '../core/bus';
+import { icon } from '../core/icons';
 
 let lockEl: HTMLElement;
 
@@ -16,14 +17,14 @@ export function initLockscreen() {
         <div>4.0.10 — NET.ver</div>
       </div>
       <div class="lock-user" id="lk-user">
-        <div class="lock-avatar">宇</div>
+        <div class="lock-avatar">${icon('user')}</div>
         <div>
           <div class="lock-user-name">默认用户</div>
           <div class="lock-user-hint">点击登录 · 无需密码</div>
         </div>
       </div>
     </div>
-    <button class="lock-settings" id="lk-settings" title="设置">⚙</button>
+    <button class="lock-settings" id="lk-settings" title="设置">${icon('settings')}</button>
     <div class="lock-hint"><span class="pulse-dot"></span> 点击用户头像或按任意键进入系统</div>`;
   document.body.appendChild(lockEl);
 

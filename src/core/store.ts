@@ -35,8 +35,13 @@ export const store = {
   }
 };
 
-/** 应用主题到 body，并同步壁纸/动画状态 */
+/** 仅把主题应用到界面（不改用户偏好） */
 export function applyTheme(theme: ThemeName) {
   document.body.setAttribute('data-theme', theme);
+}
+
+/** 用户在设置里改主题：应用到界面并持久化 */
+export function setUserTheme(theme: ThemeName) {
+  applyTheme(theme);
   store.setTheme(theme);
 }
