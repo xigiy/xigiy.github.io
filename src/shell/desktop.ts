@@ -250,9 +250,12 @@ function makeMobileApp(t: Tool, customId?: string): HTMLElement {
 function bindAppDrag(el: HTMLElement, t: Tool, customId?: string) {
   let pressTimer: number | null = null;
   let dragging = false;
+  let justDragged = false;
   let ghost: HTMLElement | null = null;
+  let lastX = 0, lastY = 0;
 
   const start = (x: number, y: number) => {
+    lastX = x; lastY = y;
     pressTimer = window.setTimeout(() => {
       dragging = true;
       el.classList.add('dragging');
@@ -262,21 +265,26 @@ function bindAppDrag(el: HTMLElement, t: Tool, customId?: string) {
       document.body.appendChild(ghost);
       document.body.classList.add('drag-active');
       bus.emit(EVT.TOAST, { msg: '拖到文件夹归类，拖到空白处移出' });
-    }, 420);
+    }, 400);
   };
   const move = (x: number, y: number) => {
+    lastX = x; lastY = y;
     if (!dragging || !ghost) return;
     ghost.style.left = (x - 30) + 'px'; ghost.style.top = (y - 30) + 'px';
     highlightDropTarget(x, y);
   };
-  const end = (x: number, y: number) => {
+  const cleanup = () => {
     if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
-    if (!dragging) return; // 普通点击由 click 处理
-    dragging = false;
     el.classList.remove('dragging');
     ghost?.remove(); ghost = null;
     document.body.classList.remove('drag-active');
     clearDropHighlight();
+  };
+  const end = (x: number, y: number) => {
+    if (!dragging) { cleanup(); return; }
+    dragging = false;
+    justDragged = true;
+    cleanup();
     const target = document.elementFromPoint(x, y)?.closest('[data-folder-id]') as HTMLElement | null;
     const ws = loadWorkspace();
     if (target) {
@@ -289,21 +297,29 @@ function bindAppDrag(el: HTMLElement, t: Tool, customId?: string) {
       }
       bus.emit(EVT.TOAST, { msg: `已移入「${target.dataset.folderName || '文件夹'}」` });
     } else {
-      // 拖到空白处 → 移到桌面根
       if (customId) { const a = ws.customApps.find(a => a.id === customId); if (a) delete a.folderId; }
       else { delete ws.assignments[t.name]; }
       bus.emit(EVT.TOAST, { msg: '已移回桌面根' });
     }
     saveWorkspace(ws);
     bus.emit('workspace-changed');
+    setTimeout(() => { justDragged = false; }, 100);
   };
 
-  el.addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('.fm-actions')) return; start(e.clientX, e.clientY); });
+  el.addEventListener('pointerdown', (e) => {
+    if ((e.target as HTMLElement).closest('.fm-actions')) return;
+    // 用 pointer capture 保证手指/鼠标移出元素后仍能收到 move/up，避免 dragging 卡死
+    try { el.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    start(e.clientX, e.clientY);
+  });
   el.addEventListener('pointermove', (e) => move(e.clientX, e.clientY));
   el.addEventListener('pointerup', (e) => end(e.clientX, e.clientY));
-  el.addEventListener('pointercancel', () => { if (pressTimer) clearTimeout(pressTimer); if (dragging) end(-1, -1); });
-  // 普通点击打开应用（未进入拖拽）
-  el.addEventListener('click', () => { if (!dragging) openApp(customId ? withCustomId(t, customId) : t); });
+  el.addEventListener('pointercancel', () => end(lastX, lastY));
+  el.addEventListener('lostpointercapture', () => { if (dragging) end(lastX, lastY); });
+  // 拖拽中阻止页面滚动（passive:false 才能 preventDefault）；非拖拽时允许正常滚动
+  el.addEventListener('touchmove', (e) => { if (dragging && e.cancelable) e.preventDefault(); }, { passive: false });
+  // 普通点击打开应用（拖拽后抑制一次 click）
+  el.addEventListener('click', () => { if (!dragging && !justDragged) openApp(customId ? withCustomId(t, customId) : t); });
 }
 
 function highlightDropTarget(x: number, y: number) {
