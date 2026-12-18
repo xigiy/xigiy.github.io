@@ -3,65 +3,67 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>404 · VoidWaveOS</title>
+<title>404 · Page Not Found · VoidWaveOS</title>
 <link rel="icon" href="./favicon.ico" />
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{
-  font-family:-apple-system,"Segoe UI",Roboto,"NanoPyongHanHei",sans-serif;
+  font-family:-apple-system,"Segoe UI",Roboto,sans-serif;
   background:#fafafa;color:#111;overflow:hidden;
 }
-/* 斜切分区：左侧网格区 + 右侧信息面板 */
+/* 斜切分区：左侧网格区 + 右侧信息面板，与主页锁屏一致 */
 .grid-area{
   position:absolute;inset:0;background-color:#d9d9d9;
   background-image:
-    linear-gradient(to right,rgba(0,0,0,0.07) 1px,transparent 1px),
-    linear-gradient(to bottom,rgba(0,0,0,0.07) 1px,transparent 1px);
+    linear-gradient(to right,rgba(0,0,0,0.06) 1px,transparent 1px),
+    linear-gradient(to bottom,rgba(0,0,0,0.06) 1px,transparent 1px);
   background-size:38px 38px;
+  animation:drift 24s linear infinite;
 }
+@keyframes drift{from{background-position:0 0}to{background-position:38px 38px}}
+.glow{position:absolute;width:46vw;height:46vw;border-radius:50%;left:10%;top:16%;
+  background:radial-gradient(circle,#2563eb 0%,transparent 68%);opacity:.16;filter:blur(40px);
+  animation:float 12s ease-in-out infinite alternate}
+@keyframes float{from{transform:translate(0,0) scale(1)}to{transform:translate(6%,8%) scale(1.15)}}
 .panel{
-  position:absolute;top:0;right:0;bottom:0;width:40%;
+  position:absolute;top:0;right:0;bottom:0;width:42%;
   background:#fff;padding:9vh 5vw;display:flex;flex-direction:column;
-  clip-path:polygon(12% 0,100% 0,100% 100%,0 100%);
-  box-shadow:-20px 0 60px rgba(0,0,0,.06);
+  clip-path:polygon(11% 0,100% 0,100% 100%,0 100%);
+  box-shadow:-24px 0 70px rgba(0,0,0,.16);
+  animation:panelIn .6s cubic-bezier(.2,.8,.2,1) both;
 }
-.sys-tag{font-size:.72rem;letter-spacing:.24em;text-transform:uppercase;opacity:.5;display:flex;align-items:center;gap:8px}
+@keyframes panelIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+.sys-tag{font-size:.68rem;letter-spacing:.24em;text-transform:uppercase;opacity:.5;display:flex;align-items:center;gap:8px}
 .sys-tag .dot{width:8px;height:8px;border-radius:50%;background:#eab308;display:inline-block}
-.code{font-size:clamp(5rem,11vw,9rem);font-weight:800;line-height:.95;margin:3vh 0 1vh;letter-spacing:-.04em}
-.subtitle{font-size:1.05rem;opacity:.8}
-.desc{margin-top:3vh;font-size:.86rem;line-height:1.8;opacity:.7;max-width:34ch}
-.actions{margin-top:auto;display:flex;gap:12px;flex-wrap:wrap}
-.btn{
-  display:inline-flex;align-items:center;justify-content:center;padding:11px 20px;min-height:44px;
-  font-size:.86rem;text-decoration:none;cursor:pointer;border:1px solid #111;border-radius:8px;
-  background:#111;color:#fff;transition:opacity .2s,background .2s;
+.code{font-size:clamp(6rem,13vw,11rem);font-weight:800;line-height:.9;margin:4vh 0 1vh;letter-spacing:-.05em;
+  background:linear-gradient(120deg,#111 30%,#2563eb 130%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.title{font-size:1rem;letter-spacing:.18em;font-weight:700}
+.quote{margin-top:3vh;font-size:.9rem;line-height:1.9;opacity:.72;max-width:36ch;font-style:italic}
+.home{
+  margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;
+  padding:12px 22px;min-height:46px;font-size:.9rem;text-decoration:none;cursor:pointer;
+  border:1px solid #111;border-radius:8px;background:#111;color:#fff;transition:opacity .2s,transform .2s;
 }
-.btn:hover{opacity:.82}
-.btn.outline{background:transparent;color:#111}
-.btn.outline:hover{background:#111;color:#fff}
-.footer{position:absolute;left:5vw;bottom:5vh;font-size:.76rem;color:#fff;opacity:.9;letter-spacing:.04em;
-  text-shadow:0 1px 3px rgba(0,0,0,.4)}
-.footer a{color:#fff}
+.home:hover{opacity:.85;transform:translateY(-2px)}
+.footer{position:absolute;left:5vw;bottom:5vh;font-size:.76rem;color:#fff;opacity:.9;letter-spacing:.04em;text-shadow:0 1px 3px rgba(0,0,0,.4)}
 @media(max-width:767px){
-  .panel{clip-path:polygon(0 0,100% 0,100% 62%,0 100%);width:100%;padding:9vh 9vw}
-  .code{font-size:5.5rem}
-  .desc{font-size:.8rem}
+  .panel{clip-path:polygon(0 0,100% 0,100% 66%,0 100%);width:100%;padding:9vh 9vw}
+  .code{font-size:6rem}
   .footer{left:9vw;bottom:4vh;font-size:.7rem}
+  .glow{width:90vw;height:90vw;left:5%;top:38%}
 }
 </style>
 </head>
 <body>
 <div class="grid-area"></div>
+<div class="glow"></div>
 <div class="panel">
-  <div class="sys-tag"><span class="dot"></span> VoidWaveOS · 系统错误</div>
+  <div class="sys-tag"><span class="dot"></span> VoidWaveOS · System</div>
   <div class="code">404</div>
-  <div class="subtitle">页面未找到 / Page not found</div>
-  <div class="desc">请求的路径没有对应的应用或文件。它可能已被移动、重命名，或从未存在过。如果你是通过 shrinereport.xyz 加前缀访问本站，可能是兼容层尚未适配。</div>
-  <div class="actions">
-    <a class="btn" href="/">返回桌面 →</a>
-    <a class="btn outline" href="https://github.com/xigiy/xigiy.github.io/issues" target="_blank">反馈问题</a>
-  </div>
+  <div class="title">PAGE NOT FOUND</div>
+  <div class="quote">But if you don't change your direction, and if you keep looking, you may end up where you are heading.</div>
+  <a class="home" href="/">[Take me home]</a>
 </div>
 <div class="footer">VoidWaveOS · powered by GitHub Pages</div>
 </body>

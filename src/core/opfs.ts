@@ -66,10 +66,12 @@ export async function listDir(path = ''): Promise<FSEntry[]> {
   if (dir) {
     const out: FSEntry[] = [];
     for await (const [name, handle] of (dir as any).entries()) {
+      // OPFS 的 handle.kind 为 'file' | 'directory'，统一规范化为 'dir'
+      const kind: 'file' | 'dir' = handle.kind === 'directory' ? 'dir' : 'file';
       out.push({
         name,
-        kind: handle.kind,
-        size: handle.kind === 'file' ? (await (handle as FileSystemFileHandle).getFile()).size : undefined,
+        kind,
+        size: kind === 'file' ? (await (handle as FileSystemFileHandle).getFile()).size : undefined,
         handle
       });
     }

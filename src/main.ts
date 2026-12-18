@@ -6,7 +6,7 @@ import { store, applyTheme } from './core/store';
 import { bus, EVT } from './core/bus';
 import { initEffects } from './fx/effects';
 import { initTopbar } from './shell/topbar';
-import { initLockscreen, showLockscreen } from './shell/lockscreen';
+import { initLockscreen, showLockscreen, updateLockTheme } from './shell/lockscreen';
 import { initDesktop } from './shell/desktop';
 import { initWindowManager, openApp } from './shell/windowManager';
 import { initMobileNav } from './shell/mobileNav';
@@ -116,7 +116,10 @@ async function main() {
   // 事件总线
   bus.on(EVT.OPEN_APP, (tool: any) => { if (tool) openApp(tool); });
   bus.on(EVT.LOCK_OPEN, () => showLockscreen(true));
-  bus.on(EVT.THEME_CHANGED, ({ theme }: any) => applyTheme(theme));
+  bus.on(EVT.THEME_CHANGED, ({ theme }: any) => {
+    applyTheme(theme);
+    updateLockTheme(theme);
+  });
 
   initShortcuts();
 

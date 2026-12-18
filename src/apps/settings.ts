@@ -52,6 +52,7 @@ export function mountSettings(el: HTMLElement) {
       card.addEventListener('click', () => {
         const name = (card as HTMLElement).dataset.theme as ThemeName;
         setUserTheme(name);
+        bus.emit(EVT.THEME_CHANGED, { theme: name });
         content.querySelectorAll('.theme-card').forEach(c => c.classList.remove('active'));
         card.classList.add('active');
         toast('已切换主题：' + name);

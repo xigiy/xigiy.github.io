@@ -169,3 +169,108 @@ svg {
 .fm-actions button { border: none; background: transparent; color: var(--ink); cursor: pointer; padding: 3px 5px; border-radius: 4px; }
 .fm-actions button:hover { background: var(--hover-bg); }
 .fm-actions button svg { width: 1em; height: 1em; }
+
+/* ============================================================
+   精致应用图标（渐变 + 光泽 + 语义符号）
+   ============================================================ */
+.app-ico {
+  position: relative; overflow: hidden;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--ico) 88%, #fff) 0%, var(--ico) 55%, color-mix(in srgb, var(--ico) 78%, #000) 100%) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--ico) 45%, transparent), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.app-ico svg { width: 46%; height: 46%; stroke-width: 1.7; position: relative; z-index: 2; }
+.app-ico .glyph-text { position: relative; z-index: 2; font-weight: 800; letter-spacing: .02em; }
+.app-ico .ico-shine {
+  position: absolute; top: -40%; left: -60%; width: 80%; height: 180%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent);
+  transform: rotate(18deg); pointer-events: none;
+}
+.app-icon:hover .app-ico, .mob-app-item:hover .app-ico { transform: translateY(-2px); box-shadow: 0 8px 20px color-mix(in srgb, var(--ico) 55%, transparent); }
+.app-ico { transition: transform .18s, box-shadow .18s; }
+.folder-ico { position: relative; overflow: hidden; }
+.folder-ico svg { width: 46%; height: 46%; }
+
+/* 长按拖拽 */
+.app-icon, .mob-app-item { touch-action: none; -webkit-user-select: none; user-select: none; }
+.app-icon.dragging, .mob-app-item.dragging { opacity: .35; }
+.drag-ghost {
+  position: fixed; z-index: 100000; width: 64px; height: 64px; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 14px; background: var(--card-bg); border: 1px solid var(--line);
+  box-shadow: 0 12px 30px rgba(0,0,0,.3); transform: scale(1.05); opacity: .9;
+}
+.drag-ghost .ico { width: 52px; height: 52px; }
+.drag-ghost .lbl { display: none; }
+.drag-active [data-folder-id] { transition: transform .15s, box-shadow .15s; }
+.drop-target { transform: scale(1.12); box-shadow: 0 0 0 3px var(--ink) !important; }
+
+/* ============================================================
+   手机版质感提升
+   ============================================================ */
+@media (max-width: 767px) {
+  /* 壁纸：柔和渐变 + 网格，替代纯灰 */
+  .desktop-wallpaper {
+    background-color: #eceef2 !important;
+    background-image:
+      radial-gradient(120% 80% at 20% 0%, #ffffff 0%, transparent 55%),
+      radial-gradient(100% 70% at 90% 20%, #dbe4f5 0%, transparent 60%),
+      linear-gradient(to right, rgba(0,0,0,.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0,0,0,.045) 1px, transparent 1px) !important;
+    background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px !important;
+  }
+  body[data-theme="v/s"] .desktop-wallpaper,
+  body[data-theme="MC"] .desktop-wallpaper,
+  body[data-theme="原创外链"] .desktop-wallpaper {
+    background-color: #0c0c0c !important;
+    background-image:
+      radial-gradient(120% 80% at 20% 0%, rgba(255,255,255,.06) 0%, transparent 55%),
+      radial-gradient(100% 70% at 90% 20%, rgba(120,100,255,.12) 0%, transparent 60%),
+      linear-gradient(to right, rgba(255,255,255,.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,.05) 1px, transparent 1px) !important;
+  }
+  /* 主面板：玻璃质感 */
+  .desk-panel {
+    background: color-mix(in srgb, var(--card-bg) 82%, transparent) !important;
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border: 1px solid color-mix(in srgb, var(--line) 30%, transparent) !important;
+    box-shadow: 0 20px 60px rgba(20,30,60,.18) !important;
+    border-radius: 22px !important;
+  }
+  .mob-panel-head { border-bottom: 1px solid var(--lk-line, var(--line)); }
+  .mob-hero { border-bottom: none; padding-bottom: 6px; }
+  .mob-clock { font-weight: 200; letter-spacing: -.03em; }
+  .mob-section .section-label { font-size: .66rem; letter-spacing: .2em; }
+  /* 常用工具卡片更精致 */
+  .quick-item {
+    border-radius: 16px !important;
+    background: color-mix(in srgb, var(--card-bg) 70%, transparent) !important;
+    border: 1px solid color-mix(in srgb, var(--line) 24%, transparent) !important;
+    box-shadow: 0 3px 10px rgba(20,30,60,.06);
+  }
+  .quick-item .qi-mark { font-size: 1rem; }
+  /* 文件夹卡片 */
+  .mob-folder-item .ico { box-shadow: 0 6px 16px rgba(20,30,60,.2); }
+  /* 应用图标 */
+  .mob-app-item .ico { box-shadow: 0 4px 12px rgba(20,30,60,.14); }
+  /* 底部导航玻璃 */
+  #mobile-nav { background: color-mix(in srgb, var(--card-bg) 88%, transparent) !important; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  /* 分区入场动画 */
+  .mob-section { animation: mobSectionIn .5s cubic-bezier(.2,.8,.2,1) both; }
+  .mob-section:nth-of-type(2) { animation-delay: .06s; }
+  .mob-section:nth-of-type(3) { animation-delay: .12s; }
+  .mob-section:nth-of-type(4) { animation-delay: .18s; }
+  @keyframes mobSectionIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+}
+
+/* 桌面面板也轻微提质感 */
+.desk-panel { transition: box-shadow .3s; }
+
+/* 常用工具语义图标 */
+.qi-mark svg { width: 1.6em; height: 1.6em; stroke-width: 1.7; }
+/* 手机版：桌面顶栏隐藏（玻璃面板自带头部），应用打开时也不显示 */
+@media (max-width: 767px) {
+  #topbar { display: none !important; }
+  #desktop { top: 0 !important; bottom: calc(52px + env(safe-area-inset-bottom)) !important; }
+  body.app-open #desktop { display: none; }
+}

@@ -4,8 +4,8 @@ import { store } from '../core/store';
 import { bus, EVT } from '../core/bus';
 import { SYSTEM_APPS } from '../apps/registry';
 import { openApp, getOpenWins } from './windowManager';
-import { icon } from '../core/icons';
-import { loadWorkspace, customAppToTool, type Workspace } from '../core/workspace';
+import { icon, toolGlyph, categoryGlyph } from '../core/icons';
+import { loadWorkspace, saveWorkspace, customAppToTool, type Workspace } from '../core/workspace';
 
 let root: HTMLElement;
 let currentFolder: string | null = null;      // 内置分类文件夹
@@ -106,11 +106,11 @@ function renderDesktopPanel(panel: HTMLElement) {
   const fgrid = panel.querySelector('#folder-grid')!;
   CATEGORIES.forEach(cat => {
     const tools = TOOLS.filter(t => t.category === cat);
-    fgrid.appendChild(makeFolderIcon(cat, categoryColor(cat), `${tools.length} · 分类` , () => openCategoryFolder(cat)));
+    fgrid.appendChild(makeFolderIcon(cat, categoryColor(cat), `${tools.length} · 分类`, () => openCategoryFolder(cat)));
   });
   ws.folders.forEach(f => {
     const count = ws.customApps.filter(a => a.folderId === f.id).length + Object.values(ws.assignments).filter(id => id === f.id).length;
-    fgrid.appendChild(makeFolderIcon(f.name, f.color, `${count} · 自定义`, () => openCustomFolder(f.id)));
+    fgrid.appendChild(makeFolderIcon(f.name, f.color, `${count} · 自定义`, () => openCustomFolder(f.id), f.id));
   });
 
   // 应用：根目录内置 + 自定义
@@ -167,7 +167,7 @@ function renderMobilePanel(panel: HTMLElement) {
   });
   ws.folders.forEach(f => {
     const count = ws.customApps.filter(a => a.folderId === f.id).length + Object.values(ws.assignments).filter(id => id === f.id).length;
-    mf.appendChild(makeMobileFolder(f.name, f.color, count, () => openCustomFolder(f.id)));
+    mf.appendChild(makeMobileFolder(f.name, f.color, count, () => openCustomFolder(f.id), f.id));
   });
 
   // 全部应用
@@ -215,42 +215,117 @@ function bindHead(panel: HTMLElement) {
 function makeQuickItem(t: Tool): HTMLElement {
   const el = document.createElement('div');
   el.className = 'quick-item';
-  el.innerHTML = `<span class="qi-mark" style="color:${t.color || '#3b82f6'}">${(t.mark || 'A').slice(0, 3)}</span><small>${t.name.length > 6 ? t.name.slice(0, 6) + '…' : t.name}</small>`;
+  el.innerHTML = `<span class="qi-mark" style="color:${t.color || '#3b82f6'}">${toolGlyph(t.inlineType, t.mark)}</span><small>${t.name.length > 6 ? t.name.slice(0, 6) + '…' : t.name}</small>`;
   el.title = t.name;
   el.addEventListener('click', () => openApp(t));
   return el;
 }
 
+function appIconInner(t: Tool): string {
+  const glyph = toolGlyph(t.inlineType, t.mark);
+  const bg = t.color || '#3b82f6';
+  return `<div class="ico app-ico" style="--ico:${bg}">${glyph}<span class="ico-shine"></span></div>`;
+}
+
 function makeAppIcon(t: Tool, customId?: string): HTMLElement {
   const el = document.createElement('div');
   el.className = 'app-icon';
-  const label = t.mark.slice(0, 5);
-  const fontSize = label.length >= 5 ? '1rem' : label.length === 4 ? '1.15rem' : '1.4rem';
-  el.innerHTML = `<div class="ico" style="background:${t.color || '#3b82f6'};font-size:${fontSize}">${label}</div><div class="lbl">${t.name}</div>`;
-  el.title = `${t.name} — ${t.tagline}`;
-  el.addEventListener('click', () => openApp(customId ? withCustomId(t, customId) : t));
+  el.dataset.appName = t.name;
+  el.innerHTML = `${appIconInner(t)}<div class="lbl">${t.name}</div>`;
+  el.title = `${t.name} — ${t.tagline}（长按拖动）`;
+  bindAppDrag(el, t, customId);
   return el;
 }
 
 function makeMobileApp(t: Tool, customId?: string): HTMLElement {
   const el = document.createElement('div');
   el.className = 'mob-app-item';
-  el.innerHTML = `<div class="ico" style="background:${t.color || '#3b82f6'}">${t.mark.slice(0, 4)}</div><span class="lbl">${t.name}</span>`;
-  el.addEventListener('click', () => openApp(customId ? withCustomId(t, customId) : t));
+  el.dataset.appName = t.name;
+  el.innerHTML = `${appIconInner(t)}<span class="lbl">${t.name}</span>`;
+  bindAppDrag(el, t, customId);
   return el;
 }
 
-function makeFolderIcon(name: string, color: string, sub: string, onClick: () => void): HTMLElement {
+/** 长按拖拽：把应用图标拖到文件夹图标上即可归类；拖到桌面根可移出 */
+function bindAppDrag(el: HTMLElement, t: Tool, customId?: string) {
+  let pressTimer: number | null = null;
+  let dragging = false;
+  let ghost: HTMLElement | null = null;
+
+  const start = (x: number, y: number) => {
+    pressTimer = window.setTimeout(() => {
+      dragging = true;
+      el.classList.add('dragging');
+      ghost = el.cloneNode(true) as HTMLElement;
+      ghost.className = 'drag-ghost';
+      ghost.style.left = x + 'px'; ghost.style.top = y + 'px';
+      document.body.appendChild(ghost);
+      document.body.classList.add('drag-active');
+      bus.emit(EVT.TOAST, { msg: '拖到文件夹归类，拖到空白处移出' });
+    }, 420);
+  };
+  const move = (x: number, y: number) => {
+    if (!dragging || !ghost) return;
+    ghost.style.left = (x - 30) + 'px'; ghost.style.top = (y - 30) + 'px';
+    highlightDropTarget(x, y);
+  };
+  const end = (x: number, y: number) => {
+    if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+    if (!dragging) return; // 普通点击由 click 处理
+    dragging = false;
+    el.classList.remove('dragging');
+    ghost?.remove(); ghost = null;
+    document.body.classList.remove('drag-active');
+    clearDropHighlight();
+    const target = document.elementFromPoint(x, y)?.closest('[data-folder-id]') as HTMLElement | null;
+    const ws = loadWorkspace();
+    if (target) {
+      const fid = target.dataset.folderId!;
+      if (customId) {
+        const a = ws.customApps.find(a => a.id === customId); if (a) a.folderId = fid;
+      } else {
+        ws.assignments[t.name] = fid;
+        ws.hidden = ws.hidden.filter(n => n !== t.name);
+      }
+      bus.emit(EVT.TOAST, { msg: `已移入「${target.dataset.folderName || '文件夹'}」` });
+    } else {
+      // 拖到空白处 → 移到桌面根
+      if (customId) { const a = ws.customApps.find(a => a.id === customId); if (a) delete a.folderId; }
+      else { delete ws.assignments[t.name]; }
+      bus.emit(EVT.TOAST, { msg: '已移回桌面根' });
+    }
+    saveWorkspace(ws);
+    bus.emit('workspace-changed');
+  };
+
+  el.addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('.fm-actions')) return; start(e.clientX, e.clientY); });
+  el.addEventListener('pointermove', (e) => move(e.clientX, e.clientY));
+  el.addEventListener('pointerup', (e) => end(e.clientX, e.clientY));
+  el.addEventListener('pointercancel', () => { if (pressTimer) clearTimeout(pressTimer); if (dragging) end(-1, -1); });
+  // 普通点击打开应用（未进入拖拽）
+  el.addEventListener('click', () => { if (!dragging) openApp(customId ? withCustomId(t, customId) : t); });
+}
+
+function highlightDropTarget(x: number, y: number) {
+  clearDropHighlight();
+  const t = document.elementFromPoint(x, y)?.closest('[data-folder-id]') as HTMLElement | null;
+  t?.classList.add('drop-target');
+}
+function clearDropHighlight() { document.querySelectorAll('.drop-target').forEach(e => e.classList.remove('drop-target')); }
+
+function makeFolderIcon(name: string, color: string, sub: string, onClick: () => void, folderId?: string): HTMLElement {
   const el = document.createElement('div');
   el.className = 'app-icon folder';
+  if (folderId) { el.dataset.folderId = folderId; el.dataset.folderName = name; }
   el.innerHTML = `<div class="ico folder-ico" style="--fc:${color}">${icon('folder')}</div><div class="lbl">${name} <small>${sub}</small></div>`;
   el.addEventListener('click', onClick);
   return el;
 }
 
-function makeMobileFolder(name: string, color: string, count: number, onClick: () => void): HTMLElement {
+function makeMobileFolder(name: string, color: string, count: number, onClick: () => void, folderId?: string): HTMLElement {
   const el = document.createElement('div');
   el.className = 'mob-folder-item';
+  if (folderId) { el.dataset.folderId = folderId; el.dataset.folderName = name; }
   el.innerHTML = `<div class="ico" style="background:${color}">${icon('folder')}</div><span class="lbl">${name}</span><small>${count}</small>`;
   el.addEventListener('click', onClick);
   return el;
