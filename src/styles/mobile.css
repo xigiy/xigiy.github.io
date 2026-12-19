@@ -140,7 +140,7 @@ body[data-theme="v/s"] .m-drawer, body[data-theme="MC"] .m-drawer, body[data-the
 .md-body { flex: 1; overflow-y: auto; padding: 4px 20px 30px; }
 .md-group-label { font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; opacity: .55; margin: 10px 4px 14px; }
 .md-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 6px; }
-.md-app { display: flex; flex-direction: column; align-items: center; gap: 7px; cursor: pointer; touch-action: pan-y; }
+.md-app { display: flex; flex-direction: column; align-items: center; gap: 7px; cursor: pointer; touch-action: manipulation; }
 .md-app-ico {
   width: 52px; height: 52px; border-radius: 15px; color: #fff;
   display: flex; align-items: center; justify-content: center;
@@ -232,3 +232,31 @@ body[data-theme="v/s"] .m-searchbar, body[data-theme="MC"] .m-searchbar, body[da
 }
 .md-index span.active { opacity: .85; font-weight: 700; color: #2563eb; }
 .md-index span:active { background: rgba(128,128,128,.25); }
+
+/* ============================================================
+   底部导航：改成轻量的小胶囊 + 细图标（不再是大块按键）
+   ============================================================ */
+#mobile-nav {
+  left: 50% !important; right: auto !important; transform: translateX(-50%);
+  bottom: calc(6px + env(safe-area-inset-bottom));
+  width: auto; height: 40px; padding: 4px 10px;
+  border-radius: 22px; border: none !important;
+  background: rgba(255,255,255,.55) !important; backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 6px 20px rgba(20,30,60,.16); gap: 2px;
+}
+body[data-theme="v/s"] #mobile-nav, body[data-theme="MC"] #mobile-nav, body[data-theme="原创外链"] #mobile-nav {
+  background: rgba(24,24,32,.55) !important;
+}
+#mobile-nav .nav-btn {
+  flex: 0 0 auto; width: 44px; height: 32px; border-radius: 16px;
+  color: var(--ink); opacity: .7;
+}
+#mobile-nav .nav-btn span { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+#mobile-nav .nav-btn svg { width: 17px; height: 17px; }
+#mobile-nav .nav-btn:active { background: transparent; }
+#mobile-nav .nav-btn:active span { background: var(--hover-bg); opacity: 1; }
+/* 导航变矮后，Dock 与内容底部相应下移 */
+.m-dock { bottom: calc(54px + env(safe-area-inset-bottom)); }
+.m-drawer-handle { bottom: calc(116px + env(safe-area-inset-bottom)); }
+.m-home { bottom: calc(120px + env(safe-area-inset-bottom)); }
+body.app-open #window-layer { bottom: calc(46px + env(safe-area-inset-bottom)); }

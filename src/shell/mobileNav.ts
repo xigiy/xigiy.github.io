@@ -21,9 +21,9 @@ export function initMobileNav(handlers?: { closeTopFolder?: () => boolean; close
   const bar = document.createElement('div');
   bar.id = 'mobile-nav';
   bar.innerHTML = `
-    <button class="nav-btn" data-nav="back" aria-label="返回">${icon('back')}</button>
-    <button class="nav-btn" data-nav="home" aria-label="主页">${icon('home')}</button>
-    <button class="nav-btn" data-nav="recents" aria-label="多任务">${icon('recents')}</button>`;
+    <button class="nav-btn" data-nav="back" aria-label="返回"><span>${icon('back')}</span></button>
+    <button class="nav-btn" data-nav="home" aria-label="主页"><span>${icon('home')}</span></button>
+    <button class="nav-btn" data-nav="recents" aria-label="多任务"><span>${icon('recents')}</span></button>`;
   document.body.appendChild(bar);
 
   recentsEl = document.createElement('div');

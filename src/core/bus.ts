@@ -18,5 +18,6 @@ export const EVT = {
   THEME_CHANGED: 'theme-changed',
   FS_CHANGED: 'fs-changed',
   TOAST: 'toast',
-  LOCK_OPEN: 'lock-open'
+  LOCK_OPEN: 'lock-open',
+  WEATHER: 'weather'
 };

@@ -5,6 +5,7 @@ import { toast } from './helpers';
 import { icon } from '../core/icons';
 import * as opfs from '../core/opfs';
 import { TOOLS } from '../data/tools';
+import { loadWeatherConfig, saveWeatherConfig, refreshWeather, type WeatherConfig } from '../core/weather';
 
 const THEMES: { name: ThemeName; desc: string; colors: string[] }[] = [
   { name: '通用工具', desc: '白色 · 默认', colors: ['#fafafa', '#111111', '#71717a'] },
@@ -26,6 +27,7 @@ export function mountSettings(el: HTMLElement) {
         <button data-sec="detail">${icon('grid')} 界面细节</button>
         <button data-sec="system">${icon('app')} 系统行为</button>
         <button data-sec="storage">${icon('filemanager')} 存储</button>
+        <button data-sec="weather">${icon('sun')} 天气</button>
         <button data-sec="about">${icon('info')} 关于</button>
       </div>
       <div class="settings-content" id="set-content"></div>
@@ -143,6 +145,55 @@ export function mountSettings(el: HTMLElement) {
     content.querySelector('#set-open-fm')!.addEventListener('click', () => bus.emit(EVT.OPEN_APP, { inlineType: 'filemanager' }));
   };
 
+  const weather = () => {
+    const wc = loadWeatherConfig();
+    content.innerHTML = `
+      <h3>天气 / Weather</h3>
+      <p class="desc">主屏天气组件的数据来源。可填自己的 API；默认提供免密钥的 Open-Meteo。</p>
+      <div class="settings-row"><div><b>数据来源</b><small>Open-Meteo 免密钥 / 自定义 API / 关闭</small></div>
+        <select class="set-select" id="w-provider">
+          <option value="none" ${wc.provider === 'none' ? 'selected' : ''}>关闭</option>
+          <option value="open-meteo" ${wc.provider === 'open-meteo' ? 'selected' : ''}>Open-Meteo（免密钥）</option>
+          <option value="custom" ${wc.provider === 'custom' ? 'selected' : ''}>自定义 API</option>
+        </select>
+      </div>
+      <div class="ws-form" style="margin-top:12px">
+        <label>城市名（Open-Meteo 用）<input class="inline-input" id="w-city" value="${wc.city}" placeholder="如：北京 / Shanghai"></label>
+        <div id="w-custom" style="display:${wc.provider === 'custom' ? '' : 'none'};flex-direction:column;gap:8px">
+          <label>API 地址（可用 {city} 占位）<input class="inline-input" id="w-url" value="${wc.apiUrl}" placeholder="https://api.xxx.com/weather?q={city}&key=..."></label>
+          <label>温度字段路径<input class="inline-input" id="w-temp" value="${wc.tempPath}" placeholder="如 main.temp 或 current.temperature_2m"></label>
+          <label>天气码字段路径（可选）<input class="inline-input" id="w-code" value="${wc.codePath}" placeholder="如 weather.0.id"></label>
+        </div>
+        <label>温度单位<select class="inline-input" id="w-unit"><option value="c" ${wc.unit === 'c' ? 'selected' : ''}>摄氏度 °C</option><option value="f" ${wc.unit === 'f' ? 'selected' : ''}>华氏度 °F</option></select></label>
+        <div class="inline-btn-row">
+          <button class="btn btn-sm" id="w-save">保存并测试</button>
+        </div>
+        <div id="w-result" style="font-size:.74rem;opacity:.7"></div>
+      </div>
+      <div class="settings-note">自定义 API 需返回 JSON，并填写温度字段路径（支持 a.b.c 形式）。Open-Meteo 无需密钥，只需城市名。数据仅在本机浏览器获取。</div>`;
+    const provider = content.querySelector('#w-provider') as HTMLSelectElement;
+    const toggleCustom = () => {
+      (content.querySelector('#w-custom') as HTMLElement).style.display = provider.value === 'custom' ? 'flex' : 'none';
+    };
+    provider.addEventListener('change', toggleCustom); toggleCustom();
+    content.querySelector('#w-save')!.addEventListener('click', async () => {
+      const cfg: WeatherConfig = {
+        provider: provider.value as WeatherConfig['provider'],
+        city: (content.querySelector('#w-city') as HTMLInputElement).value.trim(),
+        apiUrl: (content.querySelector('#w-url') as HTMLInputElement)?.value.trim() || '',
+        tempPath: (content.querySelector('#w-temp') as HTMLInputElement)?.value.trim() || '',
+        codePath: (content.querySelector('#w-code') as HTMLInputElement)?.value.trim() || '',
+        unit: (content.querySelector('#w-unit') as HTMLSelectElement).value as 'c' | 'f'
+      };
+      saveWeatherConfig(cfg);
+      const result = content.querySelector('#w-result') as HTMLElement;
+      result.textContent = '正在获取...';
+      const data = await refreshWeather();
+      result.textContent = data ? `成功：${data.city || cfg.city} ${data.temp}° ${data.desc || ''}` : '获取失败（检查配置或网络），组件将显示 --°';
+      toast(data ? '天气已更新' : '天气获取失败', data ? 'info' : 'error');
+    });
+  };
+
   const about = () => {
     content.innerHTML = `
       <h3>关于 / About</h3>
@@ -159,7 +210,7 @@ export function mountSettings(el: HTMLElement) {
       </div>`;
   };
 
-  const sections: Record<string, () => void> = { appearance, wallpaper, motion, detail, system, storage, about };
+  const sections: Record<string, () => void> = { appearance, wallpaper, motion, detail, system, storage, weather, about };
   el.querySelectorAll('.settings-nav button').forEach(btn => btn.addEventListener('click', () => {
     el.querySelectorAll('.settings-nav button').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');

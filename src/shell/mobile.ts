@@ -9,6 +9,7 @@ import {
 } from '../core/workspace';
 import { SYSTEM_APPS } from '../apps/registry';
 import { animateEntrance } from '../fx/anim';
+import { refreshWeather, weatherDesc, type WeatherData } from '../core/weather';
 
 /**
  * 手机版系统 Shell —— 与桌面版完全独立的设计语言与布局。
@@ -24,6 +25,7 @@ let folderViewEl: HTMLElement;
 let homeEl: HTMLElement;
 let dockEl: HTMLElement;
 let currentFolderId: string | null = null;
+let lastWeather: WeatherData | null = null;
 
 const DOCK_TOOLS: Tool[] = [
   SYSTEM_APPS[1], // 文件管理器
@@ -65,6 +67,24 @@ export function initMobile(mount: HTMLElement) {
   bindDrawer();
   bus.on('workspace-changed', () => { if (!currentFolderId) renderHome(); renderDrawerContent(); });
   bus.on(EVT.OPEN_APP, () => { if (drawerEl.classList.contains('open')) closeDrawer(); });
+  bus.on(EVT.WEATHER, (d: WeatherData | null) => renderWeather(d));
+  // 拉取天气（用户未配置时显示占位），并定时刷新
+  refreshWeather();
+  setInterval(() => refreshWeather(), 10 * 60 * 1000);
+}
+
+/** 渲染真实天气到首页组件 */
+function renderWeather(d: WeatherData | null) {
+  lastWeather = d;
+  const el = document.querySelector('.mw-weather') as HTMLElement | null;
+  if (!el) return;
+  if (d) {
+    el.innerHTML = `${icon('sun')} <b>${d.temp}°</b>`;
+    el.title = `${d.city || ''} ${d.desc || ''} · ${new Date(d.updated).toLocaleTimeString('zh-CN')}`.trim();
+  } else {
+    el.innerHTML = `${icon('sun')} <b>--°</b>`;
+    el.title = '未配置天气 API，请在设置中填写';
+  }
 }
 
 function startClock() {
@@ -138,6 +158,8 @@ function renderHome() {
     d!.textContent = now.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' });
   };
   tick(); setInterval(() => { if (document.getElementById('m-hero-time')) tick(); }, 1000);
+  // 首页重建后恢复已拉取的天气
+  if (lastWeather) renderWeather(lastWeather);
 }
 
 function makeFolderTile(f: { id: string; name: string; color: string; tools: Tool[] }): HTMLElement {
@@ -295,25 +317,34 @@ function bindMergeDrag(el: HTMLElement, t: Tool) {
   let pressTimer: number | null = null;
   let dragging = false;
   let ghost: HTMLElement | null = null;
-  let lx = 0, ly = 0;
+  let sx = 0, sy = 0, lx = 0, ly = 0;
+  let movedBeforeHold = false;
 
+  const beginDrag = (x: number, y: number) => {
+    dragging = true; justDragged = true;
+    el.classList.add('dragging');
+    document.body.classList.add('m-dragging');
+    ghost = document.createElement('div');
+    ghost.className = 'm-merge-ghost';
+    ghost.style.cssText = `left:${x - 30}px;top:${y - 30}px`;
+    ghost.innerHTML = `<div class="md-app-ico" style="--ico:${t.color || '#3b82f6'}">${toolGlyph(t.inlineType, t.mark)}</div>`;
+    document.body.appendChild(ghost);
+    bus.emit(EVT.TOAST, { msg: '拖到另一个图标上合并，拖到空白处移出' });
+  };
   const start = (x: number, y: number) => {
-    lx = x; ly = y;
+    sx = x; sy = y; lx = x; ly = y; movedBeforeHold = false;
     pressTimer = window.setTimeout(() => {
-      dragging = true; justDragged = true;
-      el.classList.add('dragging');
-      ghost = document.createElement('div');
-      ghost.className = 'm-merge-ghost';
-      ghost.style.cssText = `left:${x - 30}px;top:${y - 30}px`;
-      ghost.innerHTML = `<div class="md-app-ico" style="--ico:${t.color || '#3b82f6'}">${toolGlyph(t.inlineType, t.mark)}</div>`;
-      document.body.appendChild(ghost);
-      bus.emit(EVT.TOAST, { msg: '拖到另一个图标上合并，拖到空白处移出' });
-    }, 420);
+      if (!movedBeforeHold) beginDrag(x, y);
+    }, 380);
   };
   const move = (x: number, y: number) => {
     lx = x; ly = y;
+    // 长按触发前移动过大 → 视为滚动，取消长按
+    if (!dragging && Math.hypot(x - sx, y - sy) > 12) movedBeforeHold = true;
     if (!dragging || !ghost) return;
     ghost.style.left = (x - 30) + 'px'; ghost.style.top = (y - 30) + 'px';
+    // 隐藏幽灵自身以便命中下方目标
+    ghost.style.pointerEvents = 'none';
     clearTargets();
     const under = document.elementFromPoint(x, y)?.closest('.md-app') as HTMLElement | null;
     if (under && under !== el) under.classList.add('merge-target');
@@ -321,6 +352,7 @@ function bindMergeDrag(el: HTMLElement, t: Tool) {
   const cleanup = () => {
     if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
     el.classList.remove('dragging');
+    document.body.classList.remove('m-dragging');
     ghost?.remove(); ghost = null;
     clearTargets();
   };
@@ -331,21 +363,33 @@ function bindMergeDrag(el: HTMLElement, t: Tool) {
     if (under && under !== el && under.dataset.appName) {
       mergeIntoFolder(t.name, under.dataset.appName!);
     } else {
-      // 拖到空白处 = 移到桌面根（取消归类）
       moveToRoot(t.name);
     }
-    setTimeout(() => { justDragged = false; }, 150);
+    setTimeout(() => { justDragged = false; }, 180);
   };
 
+  // 触摸事件：长按后用 preventDefault 阻止页面滚动（passive:false）
+  el.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    start(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  el.addEventListener('touchmove', (e) => {
+    const tch = e.touches[0]; if (!tch) return;
+    if (dragging && e.cancelable) e.preventDefault();
+    move(tch.clientX, tch.clientY);
+  }, { passive: false });
+  el.addEventListener('touchend', (e) => {
+    const tch = e.changedTouches[0];
+    end(tch ? tch.clientX : lx, tch ? tch.clientY : ly);
+  }, { passive: true });
+  el.addEventListener('touchcancel', () => end(lx, ly));
+  // 鼠标（桌面预览）
   el.addEventListener('pointerdown', (e) => {
-    try { el.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    if (e.pointerType === 'touch') return; // 触摸交给 touch 事件
     start(e.clientX, e.clientY);
   });
-  el.addEventListener('pointermove', (e) => move(e.clientX, e.clientY));
-  el.addEventListener('pointerup', (e) => end(e.clientX, e.clientY));
-  el.addEventListener('pointercancel', () => end(lx, ly));
-  el.addEventListener('lostpointercapture', () => { if (dragging) end(lx, ly); });
-  el.addEventListener('touchmove', (e) => { if (dragging && e.cancelable) e.preventDefault(); }, { passive: false });
+  el.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') move(e.clientX, e.clientY); });
+  el.addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') end(e.clientX, e.clientY); });
 }
 function clearTargets() { document.querySelectorAll('.merge-target').forEach(e => e.classList.remove('merge-target')); }
 
