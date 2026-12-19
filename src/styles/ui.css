@@ -25,12 +25,7 @@ svg {
 .w-big { font-size: 1.8rem; font-weight: 300; }
 .w-text { font-size: .8rem; line-height: 1.6; white-space: pre-wrap; }
 
-/* ---------- 文件夹图标 ---------- */
-.folder-ico {
-  color: var(--fc, #2563eb) !important;
-  background: color-mix(in srgb, var(--fc, #2563eb) 14%, transparent) !important;
-}
-.folder-ico svg { width: 2em; height: 2em; }
+/* ---------- 文件夹图标：复用 .app-ico 渐变，不再单独设定颜色 ---------- */
 
 /* ---------- 桌面应用图标文字调整 ---------- */
 .qi-mark { font-weight: 700; font-size: .9rem; letter-spacing: .03em; }
@@ -60,33 +55,21 @@ svg {
   }
   .mob-clock { font-size: 3.2rem; font-weight: 200; line-height: 1; letter-spacing: -.02em; }
   .mob-clock-date { font-size: .82rem; opacity: .6; margin-top: 8px; }
-  .mob-section { padding: 16px 16px 4px; }
+  .mob-section { padding: 14px 16px 4px; }
   .mob-section .section-label { margin-bottom: 12px; }
-  .mob-folders {
-    display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px;
-    scrollbar-width: none;
-  }
-  .mob-folders::-webkit-scrollbar { display: none; }
-  .mob-folder-item {
-    flex: 0 0 76px; text-align: center; cursor: pointer;
-  }
-  .mob-folder-item .ico {
-    width: 60px; height: 60px; margin: 0 auto 6px; border-radius: 16px;
-    display: flex; align-items: center; justify-content: center; color: #fff;
-  }
-  .mob-folder-item .ico svg { width: 1.8em; height: 1.8em; }
-  .mob-folder-item .lbl { display: block; font-size: .74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mob-folder-item small { display: block; font-size: .62rem; opacity: .55; }
+  /* 统一图标网格：文件夹与应用同一套，4 列 */
   .mob-apps {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 8px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 6px;
   }
-  .mob-app-item { text-align: center; cursor: pointer; }
+  .mob-app-item { text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
   .mob-app-item .ico {
-    width: 52px; height: 52px; margin: 0 auto 6px; border-radius: 14px;
+    width: var(--icon-size-m); height: var(--icon-size-m); margin: 0 auto 7px;
     display: flex; align-items: center; justify-content: center; color: #fff;
-    font-size: .9rem; font-weight: 700;
   }
-  .mob-app-item .lbl { display: block; font-size: .68rem; line-height: 1.3; word-break: break-all; }
+  .mob-app-item .lbl {
+    display: block; font-size: .7rem; line-height: 1.3; max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
   #widgets { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 }
 
@@ -289,14 +272,19 @@ svg {
 
 /* ============================================================
    偏好设置驱动：图标尺寸 / 圆角 / 字体 / 壁纸 / 隐藏组件
+   统一尺寸基准：图标方块与标签一起缩放，避免比例崩坏
    ============================================================ */
-:root { --icon-scale: 1; --ui-radius: 12px; --font-scale: 1; }
-body { font-size: calc(16px * var(--font-scale)); }
-.app-icon .ico, .mob-app-item .ico, .quick-item .ico {
-  width: calc(56px * var(--icon-scale)) !important;
-  height: calc(56px * var(--icon-scale)) !important;
+:root {
+  --icon-scale: 1; --ui-radius: 12px; --font-scale: 1;
+  --icon-size: calc(56px * var(--icon-scale));   /* 桌面 */
+  --icon-size-m: calc(52px * var(--icon-scale)); /* 手机 */
 }
-.mob-app-item .ico { width: calc(52px * var(--icon-scale)) !important; height: calc(52px * var(--icon-scale)) !important; }
+body { font-size: calc(16px * var(--font-scale)); }
+/* 桌面/手机所有图标方块统一走变量，不再各自 !important */
+.app-icon .ico, .quick-item .ico { width: var(--icon-size); height: var(--icon-size); }
+.mob-app-item .ico { width: var(--icon-size-m); height: var(--icon-size-m); }
+/* 标签字号随 scale 一起变，保持比例 */
+.app-icon .lbl, .mob-app-item .lbl { font-size: calc(.72rem * var(--icon-scale)); }
 .app-window, .desk-panel, .widget, .fm-row, .ws-item, .settings-content .theme-card { border-radius: var(--ui-radius) !important; }
 body.hide-widgets .widgets { display: none !important; }
 

@@ -129,7 +129,14 @@ function renderDesktopPanel(panel: HTMLElement) {
 function renderMobilePanel(panel: HTMLElement) {
   const ws = loadWorkspace();
   const { rootBuiltins, rootCustoms } = resolveWorkspace(ws);
+
+  // 常用工具：固定高频 + 最近使用，去重
   const hot = store.getHotTools(4).map(n => TOOLS.find(t => t.name === n)).filter(Boolean) as Tool[];
+  const quickNames = new Set([...QUICK_NAMES, ...hot.map(t => t.name)]);
+  const quickTools = Array.from(quickNames).map(n => TOOLS.find(t => t.name === n)).filter(Boolean) as Tool[];
+
+  // 全部应用：排除已在常用工具里的，避免重复入口
+  const restBuiltins = rootBuiltins.filter(t => !quickNames.has(t.name));
 
   panel.innerHTML = `
     <div class="mob-panel-head">
@@ -142,11 +149,11 @@ function renderMobilePanel(panel: HTMLElement) {
     </div>
     <div class="mob-section">
       <div class="section-label">常用工具</div>
-      <div class="quick-grid" id="quick-grid"></div>
+      <div class="mob-apps" id="quick-grid"></div>
     </div>
     <div class="mob-section">
       <div class="section-label">文件夹</div>
-      <div class="mob-folders" id="mob-folders"></div>
+      <div class="mob-apps" id="mob-folders"></div>
     </div>
     <div class="mob-section">
       <div class="section-label">全部应用</div>
@@ -158,8 +165,9 @@ function renderMobilePanel(panel: HTMLElement) {
     </div>`;
 
   startClock();
+  // 常用工具：用统一图标网格（不再用 112px 大格）
   const qgrid = panel.querySelector('#quick-grid')!;
-  (hot.length ? hot : QUICK_NAMES.map(n => TOOLS.find(t => t.name === n)).filter(Boolean) as Tool[]).forEach(t => qgrid.appendChild(makeQuickItem(t)));
+  quickTools.forEach(t => qgrid.appendChild(makeMobileApp(t)));
 
   // 文件夹（分类 + 自定义）
   const mf = panel.querySelector('#mob-folders')!;
@@ -172,14 +180,14 @@ function renderMobilePanel(panel: HTMLElement) {
     mf.appendChild(makeMobileFolder(f.name, f.color, count, () => openCustomFolder(f.id), f.id));
   });
 
-  // 全部应用
+  // 全部应用（已排除常用工具）
   const ma = panel.querySelector('#mob-apps')!;
-  rootBuiltins.forEach(t => ma.appendChild(makeMobileApp(t)));
+  restBuiltins.forEach(t => ma.appendChild(makeMobileApp(t)));
   rootCustoms.forEach(a => ma.appendChild(makeMobileApp(customAppToTool(a), a.id)));
 
   renderWidgets(panel.querySelector('#widgets')!, ws);
   bindHead(panel);
-  animateEntrance(panel.querySelectorAll('#mob-apps .mob-app-item, #mob-folders .mob-folder-item'));
+  animateEntrance(panel.querySelectorAll('.mob-app-item'));
 }
 
 function renderWidgets(container: HTMLElement, ws: Workspace) {
@@ -224,13 +232,15 @@ function makeQuickItem(t: Tool): HTMLElement {
   return el;
 }
 
-function appIconInner(t: Tool): string {
-  // 内置工具用语义图标；外链工具按分类给语义图标（避免彩色方块+文字）
-  const glyph = t.inlineType
-    ? toolGlyph(t.inlineType, t.mark)
-    : (t.status === 'external' ? categoryGlyph(t.category) : toolGlyph(undefined, t.mark));
-  const bg = t.color || '#3b82f6';
-  return `<div class="ico app-ico" style="--ico:${bg}">${glyph}<span class="ico-shine"></span></div>`;
+/** 统一图标内核：文件夹与应用同一套渐变、同一尺寸变量 */
+function appIconInner(t: Tool, isFolder = false): string {
+  const glyph = isFolder
+    ? icon('folder')
+    : t.inlineType
+      ? toolGlyph(t.inlineType, t.mark)
+      : (t.status === 'external' ? categoryGlyph(t.category) : toolGlyph(undefined, t.mark));
+  const bg = isFolder ? (t as any).folderColor || '#64748b' : (t.color || '#3b82f6');
+  return `<div class="ico app-ico${isFolder ? ' folder-ico' : ''}" style="--ico:${bg}">${glyph}<span class="ico-shine"></span></div>`;
 }
 
 function makeAppIcon(t: Tool, customId?: string): HTMLElement {
@@ -339,16 +349,18 @@ function makeFolderIcon(name: string, color: string, sub: string, onClick: () =>
   const el = document.createElement('div');
   el.className = 'app-icon folder';
   if (folderId) { el.dataset.folderId = folderId; el.dataset.folderName = name; }
-  el.innerHTML = `<div class="ico folder-ico" style="--fc:${color}">${icon('folder')}</div><div class="lbl">${name} <small>${sub}</small></div>`;
+  const fake = { folderColor: color } as any;
+  el.innerHTML = `${appIconInner(fake, true)}<div class="lbl">${name} <small>${sub}</small></div>`;
   el.addEventListener('click', onClick);
   return el;
 }
 
 function makeMobileFolder(name: string, color: string, count: number, onClick: () => void, folderId?: string): HTMLElement {
   const el = document.createElement('div');
-  el.className = 'mob-folder-item';
+  el.className = 'mob-app-item folder-item';
   if (folderId) { el.dataset.folderId = folderId; el.dataset.folderName = name; }
-  el.innerHTML = `<div class="ico" style="background:${color}">${icon('folder')}</div><span class="lbl">${name}</span><small>${count}</small>`;
+  const fake = { folderColor: color } as any;
+  el.innerHTML = `${appIconInner(fake, true)}<span class="lbl">${name}</span>`;
   el.addEventListener('click', onClick);
   return el;
 }
@@ -356,7 +368,8 @@ function makeMobileFolder(name: string, color: string, count: number, onClick: (
 function withCustomId(t: Tool, id: string): Tool { (t as any).custom = id; return t; }
 
 function categoryColor(cat: string): string {
-  return cat === '通用工具' ? '#2563eb' : cat === '原创外链' ? '#7c3aed' : cat === 'v/s' ? '#111827' : cat === 'LXH' ? '#65a30d' : cat === '中V' ? '#0284c7' : '#78716c';
+  // 文件夹用与工具图标一致的柔和色，保持整体视觉统一
+  return cat === '通用工具' ? '#5b8def' : cat === '原创外链' ? '#9b7bea' : cat === 'v/s' ? '#5b6472' : cat === 'LXH' ? '#8fb85a' : cat === '中V' ? '#4bb6e0' : '#9a8a72';
 }
 
 function escapeHtml(s: string) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!)); }
