@@ -1,6 +1,7 @@
 import './styles/themes.css';
 import './styles/base.css';
 import './styles/ui.css';
+import './styles/mobile.css';
 
 import { store, applyTheme, applyPrefs } from './core/store';
 import { bus, EVT } from './core/bus';
@@ -8,7 +9,8 @@ import { initEffects } from './fx/effects';
 import { loadAnime } from './fx/anim';
 import { initTopbar } from './shell/topbar';
 import { initLockscreen, showLockscreen, updateLockTheme } from './shell/lockscreen';
-import { initDesktop } from './shell/desktop';
+import { initDesktop, closeTopFolder, closeAllFolders } from './shell/desktop';
+import { initMobile, mobileCloseTop, mobileGoHome } from './shell/mobile';
 import { initWindowManager, openApp } from './shell/windowManager';
 import { initMobileNav } from './shell/mobileNav';
 import { SYSTEM_APPS } from './apps/registry';
@@ -113,9 +115,19 @@ async function main() {
   initTopbar();
 
   const osRoot = document.getElementById('os-root')!;
-  initDesktop(osRoot);       // 先创建 #window-layer
-  initWindowManager();       // 再定位它（依赖上面的 DOM）
-  initMobileNav();           // 手机版系统导航 + 手势
+  // 视口分流：手机用独立 shell，桌面保持原样；?mobile=1 / ?desk=1 可强制预览
+  const forceMobile = urlParams.get('mobile') === '1';
+  const forceDesktop = urlParams.get('desk') === '1';
+  const mobile = forceMobile || (!forceDesktop && window.innerWidth < 768);
+  document.body.classList.add(mobile ? 'shell-mobile' : 'shell-desktop');
+
+  if (mobile) initMobile(osRoot);
+  else initDesktop(osRoot);
+  initWindowManager();       // 依赖上面创建的 #window-layer
+  initMobileNav({            // 导航注入当前 shell 的返回/主页实现
+    closeTopFolder: mobile ? mobileCloseTop : closeTopFolder,
+    closeAllFolders: mobile ? mobileGoHome : closeAllFolders
+  });
   initLockscreen();
 
   // 事件总线

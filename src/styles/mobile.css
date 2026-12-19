@@ -1,0 +1,234 @@
+/* ============================================================
+   手机版系统 Shell —— 独立设计语言
+   Ubuntu Touch 逻辑 + 类原生 Android + Win11 Fluent 质感
+   ============================================================ */
+
+/* 壁纸 */
+.m-wallpaper {
+  position: fixed; inset: 0; z-index: -1;
+  background-color: #e9eef6;
+  background-image:
+    radial-gradient(90% 70% at 15% 0%, #ffffff 0%, transparent 55%),
+    radial-gradient(80% 60% at 90% 15%, #cfe0f5 0%, transparent 60%),
+    radial-gradient(70% 50% at 50% 100%, #dcd6f5 0%, transparent 60%);
+}
+body[data-theme="v/s"] .m-wallpaper,
+body[data-theme="MC"] .m-wallpaper,
+body[data-theme="原创外链"] .m-wallpaper {
+  background-color: #0c0c12;
+  background-image:
+    radial-gradient(90% 70% at 15% 0%, rgba(120,140,200,.16) 0%, transparent 55%),
+    radial-gradient(80% 60% at 90% 15%, rgba(140,100,220,.14) 0%, transparent 60%);
+}
+
+/* 状态栏 */
+.m-statusbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+  height: calc(30px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 18px 0;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: .72rem; color: var(--ink); opacity: .8;
+}
+.m-sb-brand { font-weight: 700; letter-spacing: .12em; opacity: .7; }
+.m-sb-right { display: flex; align-items: center; gap: 6px; font-size: .62rem; letter-spacing: .08em; }
+.m-sb-dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; display: inline-block; }
+
+/* 首屏 */
+.m-home {
+  position: fixed; top: calc(30px + env(safe-area-inset-top)); left: 0; right: 0;
+  bottom: calc(126px + env(safe-area-inset-bottom)); z-index: 5;
+  overflow-y: auto; padding: 8px 20px 20px;
+}
+.m-hero { padding: 18px 4px 22px; }
+.m-hero-time {
+  font-size: clamp(3rem, 13vw, 4.4rem); font-weight: 200; line-height: 1; letter-spacing: -.03em;
+  color: var(--ink); font-variant-numeric: tabular-nums;
+}
+.m-hero-date { font-size: .84rem; opacity: .6; margin-top: 8px; }
+.m-section-label {
+  font-size: .66rem; letter-spacing: .2em; text-transform: uppercase; opacity: .55;
+  margin: 4px 4px 14px; display: flex; align-items: center; gap: 8px;
+}
+.m-section-label::after { content: ''; flex: 1; height: 1px; background: currentColor; opacity: .3; }
+
+/* 文件夹网格 */
+.m-folder-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 10px;
+}
+.m-folder-tile { display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; touch-action: pan-y; }
+.m-folder-ico {
+  position: relative; width: 62px; height: 62px; border-radius: 18px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--fc) 62%, #fff) 0%, var(--fc) 100%);
+  color: #fff; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--fc) 40%, transparent), inset 0 1px 1px rgba(255,255,255,.5);
+  transition: transform .18s cubic-bezier(.2,.8,.2,1);
+}
+.m-folder-ico svg { width: 30px; height: 30px; }
+.m-folder-tile:active .m-folder-ico { transform: scale(.93); }
+.m-folder-count {
+  position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 10px; background: var(--card-bg); color: var(--ink); border: 1px solid var(--line);
+  font-size: .62rem; display: flex; align-items: center; justify-content: center;
+}
+.m-folder-name { font-size: .74rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+
+/* 抽屉把手 */
+.m-drawer-handle {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 18;
+  bottom: calc(122px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 6px; padding: 6px 16px;
+  border-radius: 20px; background: rgba(255,255,255,.6); backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,.7); color: var(--ink); font-size: .7rem; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(20,30,60,.08);
+}
+body[data-theme="v/s"] .m-drawer-handle, body[data-theme="MC"] .m-drawer-handle, body[data-theme="原创外链"] .m-drawer-handle {
+  background: rgba(30,30,40,.6); border-color: rgba(255,255,255,.15); color: #fff;
+}
+.m-drawer-handle svg { width: 14px; height: 14px; }
+
+/* 底部居中 Dock（Win11 风格） */
+.m-dock {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 20;
+  bottom: calc(60px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 6px; padding: 8px 10px;
+  border-radius: 22px; background: rgba(255,255,255,.55); backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255,255,255,.7); box-shadow: 0 10px 30px rgba(20,30,60,.18);
+}
+body[data-theme="v/s"] .m-dock, body[data-theme="MC"] .m-dock, body[data-theme="原创外链"] .m-dock {
+  background: rgba(24,24,32,.55); border-color: rgba(255,255,255,.14);
+}
+.m-dock-item {
+  position: relative; width: 48px; height: 48px; border: none; border-radius: 15px;
+  background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: transform .15s;
+}
+.m-dock-item:hover, .m-dock-item:active { transform: translateY(-4px); }
+.m-dock-ico {
+  width: 44px; height: 44px; border-radius: 13px; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--ico) 60%, #fff), var(--ico));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--ico) 45%, transparent), inset 0 1px 1px rgba(255,255,255,.5);
+}
+.m-dock-ico svg { width: 22px; height: 22px; }
+.m-dock-start .m-dock-ico { background: linear-gradient(155deg, #4b5563, #111827); }
+.m-dock-item .running-dot {
+  position: absolute; bottom: -3px; left: 50%; transform: translateX(-50%);
+  width: 4px; height: 4px; border-radius: 50%; background: var(--ink);
+}
+
+/* 应用抽屉（底部上滑，Win11 开始菜单质感） */
+.m-drawer {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  height: calc(100vh - env(safe-area-inset-top)); max-height: none;
+  background: rgba(250,251,255,.86); backdrop-filter: blur(28px) saturate(160%);
+  border-radius: 28px 28px 0 0; border-top: 1px solid rgba(255,255,255,.8);
+  box-shadow: 0 -12px 40px rgba(20,30,60,.2);
+  transform: translateY(105%); transition: transform .34s cubic-bezier(.2,.8,.2,1);
+  display: flex; flex-direction: column; color: var(--ink);
+}
+body[data-theme="v/s"] .m-drawer, body[data-theme="MC"] .m-drawer, body[data-theme="原创外链"] .m-drawer {
+  background: rgba(14,14,20,.9); border-top-color: rgba(255,255,255,.14);
+}
+.m-drawer.open { transform: translateY(0); }
+.md-grab { width: 36px; height: 4px; border-radius: 2px; background: currentColor; opacity: .3; margin: 10px auto 4px; cursor: pointer; }
+.md-head { padding: 8px 20px 12px; }
+.md-search {
+  display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 42px;
+  border-radius: 12px; background: rgba(128,128,128,.12); border: 1px solid rgba(128,128,128,.2);
+}
+.md-search svg { width: 18px; height: 18px; opacity: .6; }
+.md-search input { flex: 1; border: none; background: transparent; outline: none; font-size: .86rem; color: inherit; }
+.md-body { flex: 1; overflow-y: auto; padding: 4px 20px 30px; }
+.md-group-label { font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; opacity: .55; margin: 10px 4px 14px; }
+.md-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 6px; }
+.md-app { display: flex; flex-direction: column; align-items: center; gap: 7px; cursor: pointer; touch-action: pan-y; }
+.md-app-ico {
+  width: 52px; height: 52px; border-radius: 15px; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(158deg, color-mix(in srgb, var(--ico) 60%, #fff) 0%, var(--ico) 100%);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--ico) 40%, transparent), inset 0 1px 1px rgba(255,255,255,.5);
+}
+.md-app-ico svg { width: 26px; height: 26px; }
+.md-app-name { font-size: .7rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.md-app.dragging { opacity: .35; }
+.md-app.merge-target .md-app-ico { box-shadow: 0 0 0 3px var(--ink), 0 5px 14px rgba(0,0,0,.2); transform: scale(1.08); }
+
+/* 合并拖拽幽灵 */
+.m-merge-ghost {
+  position: fixed; z-index: 99999; width: 60px; height: 60px; pointer-events: none;
+  display: flex; align-items: center; justify-content: center; transform: scale(1.05); opacity: .92;
+}
+.m-merge-ghost .md-app-ico { width: 60px; height: 60px; }
+
+/* 文件夹视图（全屏滑入） */
+.m-folderview {
+  position: fixed; inset: 0; z-index: 45;
+  background: rgba(248,250,255,.94); backdrop-filter: blur(24px);
+  transform: translateX(100%); transition: transform .3s cubic-bezier(.2,.8,.2,1);
+  padding: calc(20px + env(safe-area-inset-top)) 20px 20px; color: var(--ink);
+}
+body[data-theme="v/s"] .m-folderview, body[data-theme="MC"] .m-folderview, body[data-theme="原创外链"] .m-folderview {
+  background: rgba(14,14,20,.95);
+}
+.m-folderview.open { transform: translateX(0); }
+.mfv-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px; }
+.mfv-back { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: center; }
+.mfv-title { text-align: center; }
+.mfv-title b { display: block; font-size: 1rem; }
+.mfv-title small { display: block; font-size: .68rem; opacity: .55; }
+.mfv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px 6px; }
+.mfv-hint { margin-top: 30px; text-align: center; font-size: .7rem; opacity: .5; }
+
+/* 应用打开时隐藏桌面层 */
+body.app-open .m-home, body.app-open .m-dock, body.app-open .m-drawer-handle, body.app-open .m-statusbar { display: none; }
+body.app-open #window-layer { top: 0; bottom: calc(52px + env(safe-area-inset-bottom)); }
+
+/* 手机端隐藏桌面顶栏与电脑端 dock */
+@media (max-width: 767px) {
+  #topbar { display: none !important; }
+}
+
+/* ============================================================
+   Microsoft Launcher 风格补充：天气组件 / 主屏搜索栏 / 字母索引
+   ============================================================ */
+.m-widget { padding: 16px 4px 10px; }
+.mw-top { display: flex; align-items: center; justify-content: space-between; }
+.m-hero-time { font-size: clamp(2.8rem, 12vw, 4rem); font-weight: 200; letter-spacing: -.02em; }
+.mw-weather {
+  display: flex; align-items: center; gap: 6px; font-size: 1.1rem;
+  padding: 8px 14px; border-radius: 16px; background: rgba(255,255,255,.45);
+  backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.6);
+}
+body[data-theme="v/s"] .mw-weather, body[data-theme="MC"] .mw-weather, body[data-theme="原创外链"] .mw-weather {
+  background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.15);
+}
+.mw-weather svg { width: 22px; height: 22px; color: #eab308; }
+.mw-weather b { font-weight: 600; font-size: 1.2rem; }
+
+/* 主屏搜索栏（Microsoft Launcher 标志性元素） */
+.m-searchbar {
+  display: flex; align-items: center; gap: 10px; height: 44px; margin: 6px 2px 20px;
+  padding: 0 14px; border-radius: 14px; cursor: pointer;
+  background: rgba(255,255,255,.85); backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,.9); box-shadow: 0 6px 18px rgba(20,30,60,.12);
+  color: var(--ink);
+}
+body[data-theme="v/s"] .m-searchbar, body[data-theme="MC"] .m-searchbar, body[data-theme="原创外链"] .m-searchbar {
+  background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.18);
+}
+.m-searchbar svg { width: 18px; height: 18px; opacity: .6; }
+.m-searchbar span { flex: 1; font-size: .84rem; opacity: .65; }
+
+/* 抽屉主体 + 字母索引 */
+.md-main { display: flex; flex: 1; min-height: 0; }
+.md-body { flex: 1; min-width: 0; }
+.md-group { margin-bottom: 8px; }
+.md-index {
+  flex: 0 0 22px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  gap: 0; padding: 6px 0; font-size: .54rem; overflow: hidden;
+}
+.md-index span {
+  width: 18px; height: 15px; flex: 0 0 15px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; border-radius: 4px; opacity: .35;
+}
+.md-index span.active { opacity: .85; font-weight: 700; color: #2563eb; }
+.md-index span:active { background: rgba(128,128,128,.25); }

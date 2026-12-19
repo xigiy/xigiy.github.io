@@ -3,7 +3,6 @@ import {
   closeTopWindow, closeAllWindows, getOpenWins, restoreWin,
   closeWinById, type WinRec
 } from './windowManager';
-import { closeTopFolder, closeAllFolders } from './desktop';
 import { icon, toolGlyph } from '../core/icons';
 import { animateRecentsIn } from '../fx/anim';
 
@@ -12,8 +11,13 @@ import { animateRecentsIn } from '../fx/anim';
  * 多任务 = 真正有用的进程切换器：大卡片 + 应用名 + 关闭 + 全部关闭。
  */
 let recentsEl: HTMLElement;
+// 由当前 shell 注入的返回/主页实现（桌面 or 手机）
+let shellCloseTop: () => boolean = () => false;
+let shellCloseAll: () => void = () => {};
 
-export function initMobileNav() {
+export function initMobileNav(handlers?: { closeTopFolder?: () => boolean; closeAllFolders?: () => void }) {
+  if (handlers?.closeTopFolder) shellCloseTop = handlers.closeTopFolder;
+  if (handlers?.closeAllFolders) shellCloseAll = handlers.closeAllFolders;
   const bar = document.createElement('div');
   bar.id = 'mobile-nav';
   bar.innerHTML = `
@@ -54,14 +58,14 @@ export function initMobileNav() {
 export function doBack() {
   closeRecents();
   if (closeTopWindow()) return;
-  if (closeTopFolder()) return;
+  if (shellCloseTop()) return;
   bus.emit(EVT.LOCK_OPEN);
 }
 
 export function doHome() {
   closeRecents();
   closeAllWindows();
-  closeAllFolders();
+  shellCloseAll();
 }
 
 function toggleRecents() {
